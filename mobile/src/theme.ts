@@ -20,7 +20,7 @@ export const colors = {
   lineSubtle: "rgba(239,233,221,0.12)",
   lineStrong: "rgba(239,233,221,0.28)",
   /** Voile vert posé sur le fond hors accueil, et barres fixées en bas. */
-  veil: "rgba(0,20,13,0.35)",
+  veil: "rgba(0,20,13,0.5)",
   bar: "rgba(1,24,15,0.94)",
   /** Fond des cartes : vert sombre translucide. */
   card: "rgba(1,37,22,0.72)",
