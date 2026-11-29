@@ -34,6 +34,15 @@ async function signUpFirst(page: import("@playwright/test").Page) {
   return client;
 }
 
+test("lot 30 : changer d'étape ne joue plus de balayage de lumière", async ({ page }) => {
+  await page.goto("/reservation");
+  await expect(page.locator(".sw-line")).toHaveCount(0);
+  await chooseService(page, "Coupe homme");
+  await barButton(page, "Continuer").click();
+  await expect(page.getByRole("radio", { name: /^Sans préférence/ })).toBeVisible();
+  await expect(page.locator(".sw-line")).toHaveCount(0);
+});
+
 test.describe("parcours complet (lot 12)", () => {
   test("un client réserve de bout en bout : prestation, coiffeur, créneau, compte, confirmation", async ({
     page,

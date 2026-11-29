@@ -106,9 +106,9 @@ function HomeBackdrop() {
         className="absolute left-1/2 top-[152px] -ml-[126px] w-[252px] drop-shadow-[0_0_10px_rgb(239_233_221_/_0.35)]"
       />
       <div className="absolute inset-x-6 top-[278px] text-center font-display text-[46px] leading-[1.08]">
-        Bien plus
+        <span className="italic">L&rsquo;art de sublimer</span>
         <br />
-        qu&rsquo;une coupe.
+        <span className="t-gold">votre style.</span>
       </div>
     </div>
   );

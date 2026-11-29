@@ -180,12 +180,12 @@ export function AppointmentsView({
               <div key={a.id} className="s-up" style={{ animationDelay: `${240 + i * 60}ms` }}>
                 <article
                   aria-label={`Rendez-vous du ${a.longLabel}`}
-                  className={`relative border ${locked ? "border-[rgb(var(--accent-rgb)_/_0.45)] bg-[rgb(var(--accent-rgb)_/_0.05)]" : "border-[rgb(239_233_221_/_0.14)]"} ${leaving === a.id ? "card-out" : ""}`}
+                  className={`c-card ${leaving === a.id ? "card-out" : ""}`}
                 >
                   {locked ? (
                     <span
                       aria-hidden="true"
-                      className="absolute -bottom-px -left-px -top-px w-0.5 bg-gold"
+                      className="absolute bottom-4 left-0 top-4 w-0.5 rounded-full bg-gold"
                     />
                   ) : null}
                   <div className="grid grid-cols-[58px_minmax(0,1fr)] gap-4 px-[18px] pb-4 pt-[18px]">
@@ -354,16 +354,14 @@ export function AppointmentsView({
           className="s-up flex flex-col"
           style={{ animationDelay: "480ms" }}
         >
-          <h2
-            id="deja-venus"
-            className="pb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-stone-dark"
-          >
-            Déjà venus
+          <h2 id="deja-venus" className="pb-3 font-display text-[34px] italic leading-[1.1]">
+            Déjà <span className="t-gold">venus</span>
           </h2>
+          <div className="flex flex-col gap-3">
           {past.map((p) => (
             <div
               key={p.id}
-              className={`flex min-h-14 items-center justify-between gap-3 border-t ${divider} py-1.5`}
+              className="c-card flex min-h-14 items-center justify-between gap-3 px-[18px] py-3"
             >
               <span className="flex flex-col gap-[3px]">
                 <span className="text-[14px] text-ivory-soft">
@@ -389,6 +387,7 @@ export function AppointmentsView({
               ) : null}
             </div>
           ))}
+          </div>
         </section>
       ) : null}
 

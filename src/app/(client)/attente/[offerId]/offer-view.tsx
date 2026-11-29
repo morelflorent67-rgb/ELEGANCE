@@ -162,8 +162,8 @@ export function OfferView({
       <Eyebrow>Liste d&rsquo;attente</Eyebrow>
       <h1 className="font-display text-[44px] leading-[1.05]">Une place s&rsquo;est libérée.</h1>
 
-      <div className="relative flex flex-col gap-1.5 border border-[rgb(var(--accent-rgb)_/_0.45)] bg-[rgb(var(--accent-rgb)_/_0.06)] px-6 py-[22px]">
-        <span aria-hidden="true" className="absolute -inset-px right-auto w-0.5 bg-gold" />
+      <div className="c-card flex flex-col gap-1.5 px-6 py-[22px]">
+        <span aria-hidden="true" className="absolute bottom-4 left-0 top-4 w-0.5 rounded-full bg-gold" />
         <span className="font-display text-[30px] leading-[1.1]">{offer.day}</span>
         <span className="text-[20px] tabular-nums">{offer.time}</span>
         <span className="text-[15px] text-ivory-soft">{offer.services}</span>

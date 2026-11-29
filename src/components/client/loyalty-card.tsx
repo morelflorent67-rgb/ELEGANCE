@@ -7,7 +7,7 @@ function Cell({ fill }: { fill: 0 | 0.5 | 1 }) {
     <span
       aria-hidden="true"
       data-fill={fill}
-      className="relative h-[26px] flex-1 overflow-hidden border border-[rgb(239_233_221_/_0.2)]"
+      className="relative h-[26px] flex-1 overflow-hidden rounded-[5px] border border-[rgb(196_170_103_/_0.75)]"
     >
       {fill > 0 ? (
         <span
@@ -46,7 +46,7 @@ export function LoyaltyCardView({
   return (
     <section
       aria-label="Ma carte de fidélité"
-      className="s-up flex flex-col gap-3.5 border border-[rgb(var(--accent-rgb)_/_0.35)] bg-[rgb(var(--accent-rgb)_/_0.05)] px-[18px] py-4"
+      className="s-up c-card flex flex-col gap-3.5 px-[18px] py-4"
       style={{ animationDelay: "200ms" }}
     >
       <div className="flex items-baseline justify-between gap-3">

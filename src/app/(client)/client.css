@@ -50,6 +50,61 @@ html:has(.client) {
   background: rgb(0 20 13 / 0.35);
 }
 
+/* Sous l'arrivée de l'accueil, le fond reste visible mais voilé, pour lire les horaires et l'accès sur les feuilles. */
+.client .home-rest {
+  background: linear-gradient(to bottom, rgb(1 24 15 / 0) 0, rgb(1 24 15 / 0.62) 120px);
+}
+
+/* ---------- Cartes, titres et règles dorées (lot 30, maquettes docs/refonte-essai/maquettes/) ---------- */
+/* Carte : vert sombre translucide, liseré or, reflets lumineux sur les bords haut et bas. */
+.client .c-card {
+  position: relative;
+  border: 1px solid rgb(196 170 103 / 0.8);
+  border-radius: 16px;
+  background: rgb(1 37 22 / 0.72);
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / 0.35),
+    inset 0 0 22px rgb(var(--accent-rgb) / 0.06);
+}
+.client .c-card::before,
+.client .c-card::after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(254 227 166 / 0), #fee3a6 50%, rgb(254 227 166 / 0));
+  box-shadow: 0 0 10px 1px rgb(var(--accent-rgb) / 0.55);
+}
+.client .c-card::before {
+  top: -1px;
+  left: 12%;
+  width: 46%;
+}
+.client .c-card::after {
+  bottom: -1px;
+  right: 10%;
+  width: 34%;
+}
+/* Titres de page : Cormorant italique, petite règle or dessous (sauf l'accueil, qui a ses propres traits). */
+.client h1.font-display {
+  font-style: italic;
+}
+.client h1.font-display:not(.no-rule)::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 1px;
+  margin-top: 16px;
+  background: linear-gradient(90deg, var(--color-gold), rgb(var(--accent-rgb) / 0));
+  box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.5);
+}
+/* Mot doré d'un titre en deux parties (« votre style. », « Déjà venus »). */
+.client .t-gold {
+  color: var(--color-gold);
+  font-style: italic;
+  text-shadow: 0 0 18px rgb(var(--accent-rgb) / 0.35);
+}
+
 /* Chiffres de Cormorant Garamond alignés (prix, heures, dates), comme les maquettes. */
 .client .font-display {
   font-variant-numeric: lining-nums tabular-nums;
@@ -474,33 +529,7 @@ html:has(.client) {
   transform: none;
 }
 
-/* ---------- Réservation : changement d'étape (520 ms), titres, cascade des créneaux ---------- */
-@keyframes sw-line {
-  0% {
-    transform: translateX(-90px);
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(480px);
-    opacity: 0;
-  }
-}
-@keyframes sw-line-b {
-  0% {
-    transform: translateX(-90px);
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(480px);
-    opacity: 0;
-  }
-}
+/* ---------- Réservation : changement d'étape (titres qui montent, sans balayage depuis le lot 30), créneaux ---------- */
 @keyframes sl {
   from {
     opacity: 0;
@@ -522,15 +551,6 @@ html:has(.client) {
   }
 }
 /* Deux jeux de noms identiques (A et B) : changer de classe relance l'animation sans démonter la page. */
-.client .sw-line {
-  opacity: 0;
-}
-.client .swA .sw-line {
-  animation: sw-line 0.52s var(--ease-draw) both;
-}
-.client .swB .sw-line {
-  animation: sw-line-b 0.52s var(--ease-draw) both;
-}
 .client .swA .s-up {
   animation: c-up12 0.5s var(--ease-out-soft) both;
 }
@@ -558,7 +578,7 @@ html:has(.client) {
   width: 100%;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid rgb(239 233 221 / 0.22);
+  border-bottom: 1px solid rgb(var(--accent-rgb) / 0.45);
   color: var(--color-ivory);
   font-size: 16px;
   padding: 10px 0 11px;
@@ -581,7 +601,7 @@ html:has(.client) {
   left: 0;
   right: 0;
   height: 1px;
-  background: var(--color-ivory);
+  background: var(--color-gold-shine);
   transform: scaleX(0);
   transform-origin: 0 50%;
   transition: transform 0.35s var(--ease-draw);

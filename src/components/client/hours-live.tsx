@@ -148,7 +148,7 @@ export function HoursLive({ week, closures }: { week: WeekHours; closures: Closu
 
       {next ? (
         <div
-          className="s-up flex items-center gap-3 border border-[rgb(var(--accent-rgb)_/_0.4)] px-4 py-3.5"
+          className="s-up c-card flex items-center gap-3 px-4 py-3.5"
           style={{ animationDelay: "1300ms" }}
         >
           <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">

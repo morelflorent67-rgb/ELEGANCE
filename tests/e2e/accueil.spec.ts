@@ -20,7 +20,7 @@ test("l'arrivée : logo, signature, Réserver, Contacter et Mes rendez-vous", as
   await page.goto("/");
   await expect(page.getByRole("img", { name: "Elegance Strasbourg" }).first()).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 1, name: /Bien plus.*qu.une coupe/ }),
+    page.getByRole("heading", { level: 1, name: /L.art de sublimer.*votre style\./ }),
   ).toBeVisible();
   await expect(page.getByText("Coiffure homme et barbe · Schiltigheim")).toBeVisible();
   await expect(page.locator("#arrivee-reserver")).toHaveAttribute("href", "/reservation");

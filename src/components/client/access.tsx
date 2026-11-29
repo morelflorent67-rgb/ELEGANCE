@@ -11,7 +11,7 @@ import { InView } from "./in-view";
 import { Eyebrow } from "./ui";
 
 const tile =
-  "flex min-h-[58px] items-center gap-3 border border-[rgb(239_233_221_/_0.32)] px-3.5 text-[10px] font-semibold uppercase leading-normal tracking-[0.18em] text-ivory";
+  "flex min-h-[58px] items-center gap-3 rounded-[10px] border border-[var(--gold-edge)] bg-[rgb(1_24_15_/_0.55)] px-3.5 text-[10px] font-semibold uppercase leading-normal tracking-[0.18em] text-ivory";
 
 /** Accès : le plan dessiné au trait, le trajet qui se trace jusqu'au salon, l'adresse et l'itinéraire (D-98). */
 export function Access() {
@@ -19,7 +19,7 @@ export function Access() {
     <InView aria-labelledby="acces-titre" className="flex flex-col gap-6 pb-16 pt-14">
       <Eyebrow className="s-up px-6">Accès</Eyebrow>
 
-      <div className="relative h-[350px] w-full overflow-hidden bg-[#00101f]">
+      <div className="relative h-[350px] w-full overflow-hidden bg-[#011a10]">
         <div aria-hidden="true" className="m-cam absolute inset-0">
           <svg
             className="m-bg absolute inset-0 h-full w-full"

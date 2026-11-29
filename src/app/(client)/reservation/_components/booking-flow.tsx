@@ -473,16 +473,6 @@ export function BookingFlow({
           ) : null}
           {screen === "blocked" ? <BlockedScreen /> : null}
         </main>
-        <div
-          aria-hidden="true"
-          className="sw-line pointer-events-none absolute inset-y-0 left-0 w-[90px]"
-          style={{
-            background:
-              "linear-gradient(90deg, rgb(239 233 221 / 0) 0%, rgb(239 233 221 / 0.07) 70%, rgb(239 233 221 / 0) 100%)",
-          }}
-        >
-          <span className="absolute inset-y-0 right-[26px] w-px bg-led shadow-[0_0_12px_2px_rgb(255_255_255_/_0.55)]" />
-        </div>
       </div>
 
       {bar ? (

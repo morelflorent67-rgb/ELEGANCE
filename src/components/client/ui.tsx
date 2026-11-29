@@ -4,17 +4,17 @@ import type { ReactNode } from "react";
 // filets de 1 px, Cormorant Garamond pour les titres et les chiffres (font-display), Manrope pour le texte.
 // La tablette garde ses propres éléments (src/components/ui.tsx).
 
-/** Le bouton principal, ivoire. */
+/** Le bouton principal, en dégradé or (lot 30). */
 export const cta =
-  "flex h-[58px] w-full items-center justify-center gap-3.5 bg-ivory px-6 text-[12px] font-semibold uppercase tracking-[0.26em] text-ink transition-opacity duration-200 disabled:opacity-35 aria-disabled:opacity-35";
+  "flex h-[58px] w-full items-center justify-center gap-3.5 rounded-[10px] bg-[image:var(--gold-grad)] px-6 text-[12px] font-bold uppercase tracking-[0.26em] text-[#0b0a09] shadow-[0_0_18px_rgb(var(--accent-rgb)_/_0.35),inset_0_1px_0_rgb(255_255_255_/_0.45)] transition-opacity duration-200 disabled:opacity-35 aria-disabled:opacity-35";
 
-/** Le bouton secondaire, au filet. */
+/** Le bouton secondaire, au filet or. */
 export const ghost =
-  "flex h-[52px] w-full items-center justify-center gap-3 border border-[rgb(239_233_221_/_0.32)] px-5 text-[11px] font-semibold uppercase tracking-[0.24em] text-ivory disabled:opacity-40";
+  "flex h-[52px] w-full items-center justify-center gap-3 rounded-[10px] border border-[var(--gold-edge)] bg-[rgb(1_24_15_/_0.55)] px-5 text-[11px] font-semibold uppercase tracking-[0.24em] text-ivory disabled:opacity-40";
 
 /** Petit bouton au filet (« Sur appel », « Appeler »). */
 export const chip =
-  "flex min-h-11 shrink-0 items-center gap-2 border border-[rgb(239_233_221_/_0.24)] px-3.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-ivory";
+  "flex min-h-11 shrink-0 items-center gap-2 rounded-[8px] border border-[rgb(var(--accent-rgb)_/_0.6)] px-3.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-ivory";
 
 /** Lien discret souligné. */
 export const quiet =
@@ -94,7 +94,7 @@ export function Note({ children, role = "note" }: { children: ReactNode; role?: 
   return (
     <div
       role={role}
-      className="flex gap-3 border border-[rgb(var(--accent-rgb)_/_0.45)] px-4 py-3.5 text-[13px] leading-[1.55] text-ivory-soft"
+      className="c-card flex gap-3 px-4 py-3.5 text-[13px] leading-[1.55] text-ivory-soft"
     >
       <InfoIcon />
       <span>{children}</span>
@@ -123,7 +123,7 @@ export function GoldBanner({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="e-ban relative flex flex-col gap-3 bg-[rgb(var(--accent-rgb)_/_0.08)] p-4 pl-5"
+      className="e-ban relative flex flex-col gap-3 overflow-hidden rounded-[12px] bg-[rgb(var(--accent-rgb)_/_0.08)] p-4 pl-5"
     >
       <span aria-hidden="true" className="e-edge absolute inset-y-0 left-0 w-0.5 bg-gold" />
       {children}
@@ -147,7 +147,8 @@ export function CheckBox({ checked, color }: { checked: boolean; color?: string 
         y="0.5"
         width="21"
         height="21"
-        stroke={color ?? (checked ? "#efe9dd" : "rgb(239 233 221 / 0.35)")}
+        stroke={color ?? (checked ? "var(--color-gold)" : "rgb(196 170 103 / 0.7)")}
+        rx="3"
       />
       <path
         className="ck"

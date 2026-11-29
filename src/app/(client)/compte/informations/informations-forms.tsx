@@ -25,9 +25,7 @@ const rowLink =
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <h2 className="text-[10px] font-semibold uppercase tracking-[0.28em] text-stone-dark">
-      {children}
-    </h2>
+    <h2 className="t-gold font-display text-[30px] leading-[1.1]">{children}</h2>
   );
 }
 

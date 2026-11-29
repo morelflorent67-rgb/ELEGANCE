@@ -19,7 +19,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const beam = "o-beam h-px w-[300px] bg-led shadow-[0_0_10px_1px_rgb(255_255_255_/_0.65)]";
+const beam =
+  "o-beam h-px w-[300px] bg-[linear-gradient(90deg,rgb(227_178_92_/_0),#fee3a6_50%,rgb(227_178_92_/_0))] shadow-[0_0_10px_1px_rgb(var(--accent-rgb)_/_0.55)]";
 
 // La page client (D-72, D-94) : l'arrivée, les horaires et l'accès, puis les liens légaux. Tout ce qui cite les
 // horaires et les fermetures vient de la base (getVitrine, en cache).
@@ -34,7 +35,7 @@ export default async function HomePage() {
       />
       <main>
         <Arrival />
-        <div>
+        <div className="home-rest">
           <ReviewsBadge count={data.reviewCount} />
           {data.loyaltyPitch ? (
             <p
@@ -108,12 +109,12 @@ function Arrival() {
       </div>
 
       <div className="absolute inset-x-6 top-[278px] flex flex-col items-center gap-4 text-center">
-        <h1 className="flex flex-col items-center font-display text-[46px] leading-[1.04] tracking-[-0.01em]">
+        <h1 className="no-rule flex flex-col items-center font-display text-[46px] leading-[1.04] tracking-[-0.01em]">
           <span className="block overflow-hidden pb-1">
-            <span className="o-l1 block">Bien plus</span>
+            <span className="o-l1 block">L&rsquo;art de sublimer</span>
           </span>
           <span className="block overflow-hidden pb-1">
-            <span className="o-l2 block">qu&rsquo;une coupe.</span>
+            <span className="o-l2 t-gold block">votre style.</span>
           </span>
         </h1>
         <p className="o-sub text-[13px] leading-normal text-ivory-soft">
@@ -125,14 +126,14 @@ function Arrival() {
         <Link
           id="arrivee-reserver"
           href="/reservation"
-          className="o-b1 flex h-[58px] items-center justify-center gap-4 bg-[linear-gradient(180deg,#f7ead6,#e9d7bc)] pl-[0.3em] text-[13px] font-semibold uppercase tracking-[0.3em] text-ink"
+          className="o-b1 flex h-[58px] items-center justify-center gap-4 rounded-[10px] bg-[image:var(--gold-grad)] pl-[0.3em] text-[13px] font-bold uppercase tracking-[0.3em] text-[#0b0a09] shadow-[0_0_22px_rgb(var(--accent-rgb)_/_0.4),inset_0_1px_0_rgb(255_255_255_/_0.45)]"
         >
           Réserver
           <ArrowRight color="#0b0a09" />
         </Link>
         <a
           href={SALON.phoneHref}
-          className="o-b2 flex h-[54px] items-center justify-center gap-3 border border-[rgb(239_233_221_/_0.32)] text-[12px] font-medium uppercase tracking-[0.28em]"
+          className="o-b2 flex h-[54px] items-center justify-center gap-3 rounded-[10px] border border-[var(--gold-edge)] bg-[rgb(1_24_15_/_0.55)] text-[12px] font-medium uppercase tracking-[0.28em]"
         >
           <PhoneIcon />
           Contacter
@@ -175,7 +176,7 @@ function BookingBar() {
         <Link
           href="/reservation"
           tabIndex={-1}
-          className="flex h-14 flex-1 items-center justify-center gap-3.5 bg-[linear-gradient(180deg,#f7ead6,#e9d7bc)] text-[13px] font-semibold uppercase tracking-[0.28em] text-ink"
+          className="flex h-14 flex-1 items-center justify-center gap-3.5 rounded-[10px] bg-[image:var(--gold-grad)] text-[13px] font-bold uppercase tracking-[0.28em] text-[#0b0a09] shadow-[0_0_18px_rgb(var(--accent-rgb)_/_0.35)]"
         >
           Réserver
           <ArrowRight color="#0b0a09" />
@@ -184,7 +185,7 @@ function BookingBar() {
           href={SALON.phoneHref}
           tabIndex={-1}
           aria-label="Contacter le salon"
-          className="flex h-14 w-14 items-center justify-center border border-[rgb(239_233_221_/_0.32)]"
+          className="flex h-14 w-14 items-center justify-center rounded-[10px] border border-[var(--gold-edge)] bg-[rgb(1_24_15_/_0.55)]"
         >
           <PhoneIcon size={18} />
         </a>
