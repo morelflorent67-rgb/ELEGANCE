@@ -79,9 +79,19 @@ describe("R-60 : email de confirmation", () => {
     expect(renderConfirmationEmail({ ...base, firstName: null }).html).toContain("À samedi.");
   });
 
-  it("utilise le logo en PNG avec la plaque ivoire intégrée, et un thème sombre déclaré", () => {
+  it("utilise l'en-tête en PNG, et un thème sombre déclaré", () => {
     const { html } = renderConfirmationEmail(base);
     expect(html).toContain('src="https://exemple.fr/email/logo.png"');
-    expect(html).toContain('<meta name="color-scheme" content="dark">');
+    expect(html).toContain('<meta name="color-scheme" content="dark only">');
+  });
+
+  it("suit la charte vert et or (D-129) : fond vert, titre en italique souligné d'or, carte au liseré or, bouton or", () => {
+    const { html } = renderConfirmationEmail(base);
+    expect(html).toContain('bgcolor="#01180f"');
+    expect(html).toMatch(/<h1 style="font-style:italic;/);
+    expect(html).toMatch(/<\/h1><table[^>]*><tr><td width="56" height="2" bgcolor="#e3b25c"/);
+    expect(html).toContain('bgcolor="#053021" style="border:1px solid #8c7a45;');
+    expect(html).toContain("background-image:linear-gradient(180deg, #fee3a6 0%, #eecc87 50%, #cc7e2b 100%)");
+    expect(html).not.toContain("#0b0a09");
   });
 });

@@ -83,6 +83,7 @@ describe("rappel (R-61, R-102)", () => {
     await registerDevice(t.db, customerId, TOKEN_A);
     await registerDevice(t.db, customerId, TOKEN_B);
     const created = await book();
+    await run(NOW); // la confirmation part tout de suite (et sa notification)
     // Le rappel est dû 72 h avant le RDV de samedi 10 h.
     const { push, emails } = await run(paris("2026-11-04", "11:00"));
     expect(emails.some((m) => m.subject.startsWith("Rappel"))).toBe(true);
@@ -104,6 +105,7 @@ describe("rappel (R-61, R-102)", () => {
     await registerDevice(t.db, customerId, TOKEN_A);
     const created = await book();
     await cancelAppointment(t.db, { customerId, appointmentId: created.id }, NOW);
+    await run(NOW); // confirmation et annulation (faite par le client : rien pour elle)
     const { push } = await run(paris("2026-11-04", "11:00"));
     expect(push.sent).toHaveLength(0);
   });
@@ -113,6 +115,7 @@ describe("rappel (R-61, R-102)", () => {
     await book();
     await t.sql`insert into absence (staff_id, starts_at, ends_at, reason)
                 values (${ORHAN}, ${paris(SATURDAY, "00:00")}, ${paris(SATURDAY, "23:59")}, 'maladie')`;
+    await run(NOW); // la confirmation, partie avant l'absence
     const { push } = await run(paris("2026-11-04", "11:00"));
     expect(push.sent).toHaveLength(0);
   });
@@ -128,6 +131,44 @@ describe("rappel (R-61, R-102)", () => {
   });
 });
 
+describe("confirmation (R-60, R-102, lot 31)", () => {
+  it("part avec l'email de confirmation, en ligne comme au salon, et ouvre Mes RDV", async () => {
+    await registerDevice(t.db, customerId, TOKEN_A);
+    const online = await book(paris(SATURDAY, "10:00"));
+    const { push, emails } = await run(NOW);
+    expect(emails.some((m) => /confirm/i.test(m.subject))).toBe(true);
+    expect(push.sent).toHaveLength(1);
+    expect(push.sent[0].message.title).toBe("Rendez-vous confirmé");
+    expect(push.sent[0].message.body).toContain("10:00");
+    expect(push.sent[0].message.body).toContain("Orhan");
+    expect(push.sent[0].message.data).toEqual({ kind: "appointment", appointmentId: online.id });
+
+    await createAppointment(
+      t.db,
+      { customerId, serviceIds: [COUPE], staffId: ORHAN, startsAt: paris(SATURDAY, "11:00"), source: "salon", createdByStaffId: ENES },
+      NOW,
+    );
+    const second = await run(NOW);
+    expect(second.push.sent.map((s) => s.message.title)).toEqual(["Rendez-vous confirmé"]);
+  });
+
+  it("une seule fois, même si le programme d'envoi repasse", async () => {
+    await registerDevice(t.db, customerId, TOKEN_A);
+    await book();
+    await run(NOW);
+    const again = await run(NOW);
+    expect(again.push.sent).toHaveLength(0);
+  });
+
+  it("rien pour un RDV annulé avant l'envoi de la confirmation (comme l'email)", async () => {
+    await registerDevice(t.db, customerId, TOKEN_A);
+    const created = await book();
+    await salonCancelAppointment(t.db, { appointmentId: created.id, authorStaffId: ENES }, NOW);
+    const { push } = await run(NOW);
+    expect(push.sent.filter((s) => s.message.title === "Rendez-vous confirmé")).toHaveLength(0);
+  });
+});
+
 describe("RDV annulé par le salon (R-102)", () => {
   it("prévient le client ; une annulation faite par le client lui-même ne déclenche aucune notification", async () => {
     await registerDevice(t.db, customerId, TOKEN_A);
@@ -137,9 +178,9 @@ describe("RDV annulé par le salon (R-102)", () => {
     await cancelAppointment(t.db, { customerId, appointmentId: byClient.id }, NOW);
 
     const { push } = await run(NOW);
-    const titles = push.sent.map((s) => s.message.title);
-    expect(titles).toEqual(["Rendez-vous annulé par le salon"]);
-    expect(push.sent[0].message.data).toEqual({ kind: "appointment", appointmentId: bySalon.id });
+    const cancelled = push.sent.filter((s) => s.message.title.startsWith("Rendez-vous annulé"));
+    expect(cancelled.map((s) => s.message.title)).toEqual(["Rendez-vous annulé par le salon"]);
+    expect(cancelled[0].message.data).toEqual({ kind: "appointment", appointmentId: bySalon.id });
   });
 });
 

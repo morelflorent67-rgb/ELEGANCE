@@ -5,7 +5,14 @@ import type { Database } from "@/db/types";
 import { appointment, customer, pushDevice, salonSettings, staff, waitlistOffer } from "@/db/schema";
 import { loadOffer } from "@/modules/waitlist/offer";
 import { devicesOf } from "./devices";
-import { cancelledBySalonMessage, movedBySalonMessage, offerMessage, reminderMessage } from "./messages";
+import {
+  cancelledBySalonMessage,
+  confirmationMessage,
+  movedBySalonMessage,
+  offerMessage,
+  reminderMessage,
+  seriesConfirmationMessage,
+} from "./messages";
 import type { PushMessage, PushTransport } from "./transport";
 
 /** Ce que la notification doit savoir de l'email qui vient de partir. */
@@ -22,6 +29,7 @@ const modificationPayload = z.object({
 });
 const cancellationPayload = z.object({ by: z.literal("salon").optional() });
 const offerPayload = z.object({ offerId: z.uuid() });
+const seriesPayload = z.object({ appointmentIds: z.array(z.uuid()).min(1) });
 
 const daysBetween = (from: Date, to: Date, zone: string) =>
   Math.round(
@@ -61,7 +69,7 @@ async function messageFor(
   }
 
   if (!email.appointmentId) return null;
-  if (!["reminder", "modification", "cancellation"].includes(email.type)) return null;
+  if (!["confirmation", "series_confirmation", "reminder", "modification", "cancellation"].includes(email.type)) return null;
   const [appt] = await db
     .select({
       id: appointment.id,
@@ -75,6 +83,22 @@ async function messageFor(
     .where(eq(appointment.id, email.appointmentId));
   if (!appt) return null;
 
+  if (email.type === "confirmation") {
+    return {
+      customerId: appt.customerId,
+      message: confirmationMessage({ appointmentId: appt.id, startsAt: appt.startsAt, staffFirstName: appt.staffFirstName }),
+    };
+  }
+  if (email.type === "series_confirmation") {
+    const payload = seriesPayload.safeParse(email.payload);
+    return {
+      customerId: appt.customerId,
+      message: seriesConfirmationMessage({
+        appointmentId: appt.id,
+        count: payload.success ? payload.data.appointmentIds.length : 1,
+      }),
+    };
+  }
   if (email.type === "reminder") {
     const [settings] = await db.select().from(salonSettings).limit(1);
     return {

@@ -4,6 +4,7 @@ import { appointment, customer } from "@/db/schema";
 import { recordAudit } from "@/modules/audit/record";
 import type { AuthDriver } from "@/modules/auth/types";
 import { loadSettings } from "@/modules/availability";
+import { attachReferrer, findReferrerByCode, isNewCustomer } from "@/modules/referral/referral";
 import { hitRateLimit } from "@/modules/security/rate-limit";
 import {
   loginSchema,
@@ -100,6 +101,24 @@ export async function registerCustomer(
     .where(and(sql`lower(${customer.email}) = ${input.email}`, isNull(customer.anonymizedAt)));
   if (existing?.authUserId) return { ok: false, error: "email_taken" };
 
+  // R-104 : le code de parrainage se vérifie avant de créer quoi que ce soit (un refus laisse le client corriger).
+  const now = context.now ?? new Date();
+  if (input.referralCode) {
+    const referrer = await findReferrerByCode(db, input.referralCode);
+    if (!referrer) {
+      return { ok: false, error: "invalid", fieldErrors: { referralCode: "Ce code de parrainage n'existe pas." } };
+    }
+    if (existing && (referrer.id === existing.id || !(await isNewCustomer(db, existing.id, now)))) {
+      return {
+        ok: false,
+        error: "invalid",
+        fieldErrors: {
+          referralCode: "Le parrainage est réservé aux nouveaux clients : retirez ce code pour créer votre compte.",
+        },
+      };
+    }
+  }
+
   const created = await driver.signUp({ email: input.email, password: input.password });
   if (!created.ok) {
     if (created.reason === "email_taken") return { ok: false, error: "email_taken" };
@@ -144,11 +163,16 @@ export async function registerCustomer(
           entityId: linked.id,
           after: { origin: linked.origin },
         });
+        if (input.referralCode) await attachReferrer(tx, { customerId: linked.id, code: input.referralCode }, now);
         return linked;
       });
       return { ok: true, customer: toProfile(row) };
     }
-    const [row] = await db.insert(customer).values(details).returning();
+    const row = await db.transaction(async (tx) => {
+      const [inserted] = await tx.insert(customer).values(details).returning();
+      if (input.referralCode) await attachReferrer(tx, { customerId: inserted.id, code: input.referralCode }, now);
+      return inserted;
+    });
     return { ok: true, customer: toProfile(row) };
   } catch (error) {
     await driver.signOut();

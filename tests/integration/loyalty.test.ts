@@ -63,10 +63,10 @@ const entries = async () =>
 
 describe("R-96 : gagner des points", () => {
   it("un RDV honoré rapporte la somme des points de ses prestations", async () => {
-    await book([COUPE, SOIN_VISAGE]); // 10 + 10
-    expect(await earned()).toBe(20);
+    await book([COUPE, SOIN_VISAGE]); // 5 + 10 (coupe à 5 points depuis le lot 31)
+    expect(await earned()).toBe(15);
     await book([TAILLAGE_BARBE]); // 5
-    expect(await earned()).toBe(25);
+    expect(await earned()).toBe(20);
   });
 
   it("un RDV à venir ne rapporte rien encore", async () => {
@@ -80,7 +80,7 @@ describe("R-96 : gagner des points", () => {
     await settleLoyalty(t.db, customerId, LATER);
     await settleLoyalty(t.db, customerId, LATER);
     await Promise.all([settleLoyalty(t.db, customerId, LATER), settleLoyalty(t.db, customerId, LATER)]);
-    expect(await entries()).toEqual([{ kind: "earn", points: 10 }]);
+    expect(await entries()).toEqual([{ kind: "earn", points: 5 }]);
   });
 
   it("un RDV annulé ne rapporte rien", async () => {
@@ -95,7 +95,7 @@ describe("R-96 : gagner des points", () => {
     await book([COUPE]); // 4 novembre
     await book([COUPE]); // 5 novembre
     await book([COUPE]); // 6 novembre, 14 h : après le lancement
-    expect(await earned()).toBe(10);
+    expect(await earned()).toBe(5);
   });
 
   it("programme désactivé : aucun point", async () => {
@@ -116,17 +116,17 @@ describe("R-96 : gagner des points", () => {
 describe("R-97 : un lapin retire les points, sans rien supprimer", () => {
   it("lapin signalé : écriture inverse ; lapin retiré : points rétablis", async () => {
     const id = await book([COUPE]);
-    expect(await earned()).toBe(10);
+    expect(await earned()).toBe(5);
 
     await markNoShow(t.db, { appointmentId: id, authorStaffId: ENES }, LATER);
     expect(await earned()).toBe(0);
     expect(await entries()).toEqual([
-      { kind: "earn", points: 10 },
-      { kind: "reversal", points: -10 },
+      { kind: "earn", points: 5 },
+      { kind: "reversal", points: -5 },
     ]);
 
     await undoNoShow(t.db, { appointmentId: id, authorStaffId: ENES }, LATER);
-    expect(await earned()).toBe(10);
+    expect(await earned()).toBe(5);
     expect(await entries()).toHaveLength(3);
   });
 
@@ -137,7 +137,7 @@ describe("R-97 : un lapin retire les points, sans rien supprimer", () => {
     await earned();
     await t.sql`update service set loyalty_points = 99 where id = ${COUPE}`;
     await undoNoShow(t.db, { appointmentId: id, authorStaffId: ENES }, LATER);
-    expect(await earned()).toBe(10);
+    expect(await earned()).toBe(5);
   });
 });
 
@@ -242,7 +242,7 @@ describe("R-98, R-99 : la coupe offerte", () => {
     expect(await balanceOf(t.db, customerId)).toBe(0);
 
     await cancelReward(t.db, { appointmentId: id, authorStaffId: ENES }, LATER);
-    expect(await balanceOf(t.db, customerId)).toBe(110); // les 100 rendus + 10 gagnés par ce RDV, redevenu un passage ordinaire
+    expect(await balanceOf(t.db, customerId)).toBe(105); // les 100 rendus + 5 gagnés par ce RDV, redevenu un passage ordinaire
     expect((await rewardStateFor(t.db, id)).used).toBe(false);
     const [appt] = await t.sql`select adjusted_amount_cents from appointment where id = ${id}`;
     expect(appt.adjusted_amount_cents).toBe(1500);
@@ -334,8 +334,8 @@ describe("carte du client", () => {
     await book([COUPE]);
     await book([COUPE_BARBE]);
     const card = await getLoyaltyCard(t.db, customerId, LATER);
-    expect(card).toMatchObject({ enabled: true, balance: 20, threshold: 100, pointsToNext: 80, rewardsAvailable: 0 });
-    expect(card.cells.filter((c) => c.fill === 1)).toHaveLength(2);
+    expect(card).toMatchObject({ enabled: true, balance: 10, threshold: 100, pointsToNext: 90, rewardsAvailable: 0 });
+    expect(card.cells.filter((c) => c.fill === 1)).toHaveLength(1);
     expect(card.history).toHaveLength(2);
     expect(card.history.flatMap((h) => h.serviceNames).sort()).toEqual(["Coupe & taille de barbe", "Coupe homme"]);
   });

@@ -37,7 +37,7 @@ export function loyaltyProgress(balance: number, threshold: number): LoyaltyProg
   };
 }
 
-/** « Encore 3 passages » : estimation d'après les points d'un passage courant (10 points par défaut). */
+/** « Encore 3 passages » : estimation d'après les points d'un passage courant (5 points depuis le lot 31). */
 export function visitsToReward(pointsToNext: number, pointsPerVisit: number): number {
   if (pointsToNext <= 0 || pointsPerVisit <= 0) return 0;
   return Math.ceil(pointsToNext / pointsPerVisit);

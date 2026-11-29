@@ -11,8 +11,9 @@ import {
 } from "@/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import { recordAudit } from "@/modules/audit/record";
-import { isHonored } from "@/modules/appointments/status";
+import { isHonored, type StoredStatus } from "@/modules/appointments/status";
 import { isAppleReview } from "@/modules/customers/apple-review";
+import { ensureReferralCode, settleReferralsInTransaction } from "@/modules/referral/referral";
 import { assertActiveAuthor } from "@/modules/staff/team";
 import { loyaltyProgress, pointsForItems, type LoyaltyProgress } from "./points";
 
@@ -76,7 +77,17 @@ async function settleInTransaction(
     .where(and(eq(appointment.customerId, customerId), gte(appointment.startsAt, settings.startedAt)))).filter(
     (a) => a.id !== exclude,
   );
-  if (appointments.length === 0) return;
+  if (appointments.length > 0) await settleVisits(tx, customerId, now, appointments);
+  // R-104 : les points de parrainage, après les gains de passage (un retrait est borné au solde).
+  await settleReferralsInTransaction(tx, customerId, now, () => balanceOf(tx, customerId));
+}
+
+async function settleVisits(
+  tx: Database,
+  customerId: string,
+  now: Date,
+  appointments: { id: string; status: StoredStatus; startsAt: Date; endsAt: Date }[],
+): Promise<void> {
   const ids = appointments.map((a) => a.id);
 
   const [items, entries, redeems] = await Promise.all([
@@ -162,11 +173,15 @@ export interface LoyaltyHistoryLine {
   /** Date du RDV concerné et ses prestations, pour les gains. */
   appointmentStartsAt: Date | null;
   serviceNames: string[];
+  /** Parrainage (R-104) : filleul (« Bienvenue ») ou parrain d'un filleul nommé. */
+  referral: { role: "referee" | "referrer"; firstName: string } | null;
 }
 
 export interface LoyaltyCard extends LoyaltyProgress {
   enabled: boolean;
   history: LoyaltyHistoryLine[];
+  /** Parrainage (R-104) : le code du client à partager et les points donnés à chacun ; null si le parrainage est arrêté. */
+  referral: { code: string; points: number } | null;
 }
 
 const HISTORY_LIMIT = 30;
@@ -178,8 +193,13 @@ export async function getLoyaltyCard(
   now: Date = new Date(),
 ): Promise<LoyaltyCard> {
   const settings = await loadSettings(db);
-  if (!settings.enabled) return { enabled: false, history: [], ...loyaltyProgress(0, settings.threshold) };
+  if (!settings.enabled) {
+    return { enabled: false, history: [], referral: null, ...loyaltyProgress(0, settings.threshold) };
+  }
   await settleLoyalty(db, customerId, now);
+  const [referralSettings] = await db.select({ points: salonSettings.referralPoints }).from(salonSettings);
+  const referralPoints = referralSettings?.points ?? 0;
+  const referralCode = referralPoints > 0 ? await ensureReferralCode(db, customerId) : null;
 
   const [balance, rows] = await Promise.all([
     balanceOf(db, customerId),
@@ -192,6 +212,7 @@ export async function getLoyaltyCard(
         reason: loyaltyEntry.reason,
         appointmentId: loyaltyEntry.appointmentId,
         appointmentStartsAt: appointment.startsAt,
+        referralCustomerId: loyaltyEntry.referralCustomerId,
       })
       .from(loyaltyEntry)
       .leftJoin(appointment, eq(appointment.id, loyaltyEntry.appointmentId))
@@ -207,10 +228,18 @@ export async function getLoyaltyCard(
         .where(inArray(appointmentItem.appointmentId, appointmentIds))
         .orderBy(asc(appointmentItem.position))
     : [];
+  const refereeIds = [...new Set(rows.flatMap((r) => (r.referralCustomerId ? [r.referralCustomerId] : [])))];
+  const referees = refereeIds.length
+    ? await db
+        .select({ id: customer.id, firstName: customer.firstName })
+        .from(customer)
+        .where(inArray(customer.id, refereeIds))
+    : [];
 
   return {
     enabled: true,
     ...loyaltyProgress(balance, settings.threshold),
+    referral: referralCode ? { code: referralCode, points: referralPoints } : null,
     history: rows.map((r) => ({
       id: r.id,
       kind: r.kind,
@@ -219,6 +248,12 @@ export async function getLoyaltyCard(
       reason: r.reason,
       appointmentStartsAt: r.appointmentStartsAt,
       serviceNames: names.filter((n) => n.appointmentId === r.appointmentId).map((n) => n.name),
+      referral: r.referralCustomerId
+        ? {
+            role: r.referralCustomerId === customerId ? "referee" : "referrer",
+            firstName: referees.find((c) => c.id === r.referralCustomerId)?.firstName || "un proche",
+          }
+        : null,
     })),
   };
 }

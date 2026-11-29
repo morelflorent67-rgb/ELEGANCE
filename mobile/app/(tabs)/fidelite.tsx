@@ -1,12 +1,12 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { View } from "react-native";
+import { Share, View } from "react-native";
 import type { LoyaltyResponse } from "@/api/types";
 import { NeedsLogin } from "@/needs-login";
-import { useSession } from "@/session";
+import { API_BASE_URL, useSession } from "@/session";
 import { colors, spacing } from "@/theme";
 import { useLoad } from "@/use-load";
-import { Body, Card, Heading, LoadState, Muted, Row, Screen, Title } from "@/ui";
+import { Body, Button, Card, Heading, LoadState, Muted, Row, Screen, Title } from "@/ui";
 
 export default function LoyaltyScreen() {
   const { customer } = useSession();
@@ -68,6 +68,8 @@ function Card_({ data }: { data: LoyaltyResponse }) {
         <Muted>Une visite rapporte environ {data.pointsPerVisit} points.</Muted>
       </Card>
 
+      {card.referral ? <Referral code={card.referral.code} points={card.referral.points} /> : null}
+
       {card.history.length > 0 ? <Heading>Historique</Heading> : null}
       {card.history.map((h) => (
         <Row key={h.id} style={{ justifyContent: "space-between" }}>
@@ -82,5 +84,27 @@ function Card_({ data }: { data: LoyaltyResponse }) {
         </Row>
       ))}
     </>
+  );
+}
+
+/** Parrainage (R-104) : le code du client et la feuille de partage de l'iPhone (comme le site, `referral-share.tsx`). */
+function Referral({ code, points }: { code: string; points: number }) {
+  const share = () => {
+    const url = `${API_BASE_URL}/inscription?parrain=${code}`;
+    void Share.share({
+      message: `Je te recommande Elegance Strasbourg. Crée ton compte avec mon code ${code} : on reçoit chacun ${points} points de fidélité à ta première visite. ${url}`,
+    });
+  };
+  return (
+    <Card>
+      <Muted style={{ textTransform: "uppercase", letterSpacing: 2.4, fontSize: 10 }}>Parrainage</Muted>
+      <Body>Offrez {points} points à un proche : il les reçoit, vous aussi, dès sa première visite.</Body>
+      <View accessible accessibilityLabel={`Votre code : ${code.split("").join(" ")}`}>
+        <Heading gold style={{ letterSpacing: 4 }}>
+          {code}
+        </Heading>
+      </View>
+      <Button label="Partager mon code" kind="secondary" onPress={share} />
+    </Card>
   );
 }

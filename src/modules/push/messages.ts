@@ -14,6 +14,30 @@ function dayWord(daysAway: number, startsAt: Date): string {
 
 const withStaff = (staffFirstName: string | null) => (staffFirstName ? ` avec ${staffFirstName}` : "");
 
+export function confirmationMessage(input: {
+  appointmentId: string;
+  startsAt: Date;
+  staffFirstName: string | null;
+}): PushMessage {
+  return {
+    title: "Rendez-vous confirmé",
+    body: `${capitalize(when(input.startsAt))}${withStaff(input.staffFirstName)}. À bientôt chez Elegance.`,
+    data: { kind: "appointment", appointmentId: input.appointmentId },
+  };
+}
+
+/** Les RDV répétés posés au salon (D-91) : un seul email, une seule notification. */
+export function seriesConfirmationMessage(input: { appointmentId: string; count: number }): PushMessage {
+  return {
+    title: input.count > 1 ? "Rendez-vous confirmés" : "Rendez-vous confirmé",
+    body:
+      input.count > 1
+        ? `${input.count} rendez-vous sont réservés pour vous. Retrouvez les dates dans l'app.`
+        : "Votre rendez-vous est réservé. Retrouvez-le dans l'app.",
+    data: { kind: "appointment", appointmentId: input.appointmentId },
+  };
+}
+
 export function reminderMessage(input: {
   appointmentId: string;
   startsAt: Date;

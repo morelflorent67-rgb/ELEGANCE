@@ -11,6 +11,8 @@ const KIND_LABEL: Record<string, string> = {
   redeem: "Coupe offerte utilisée",
   redeem_cancel: "Coupe offerte annulée",
   adjust: "Correction du gérant",
+  referral: "Parrainage",
+  referral_reversal: "Parrainage retiré (lapin ou annulation)",
 };
 
 export interface LoyaltyLineView {

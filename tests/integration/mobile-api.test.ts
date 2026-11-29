@@ -488,6 +488,23 @@ describe("fidélité", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ card: { enabled: true, history: [] } });
   });
+
+  it("parrainage (R-104) : la carte donne le code ; l'inscription l'accepte, ou le refuse sur le champ", async () => {
+    const { header } = await signedUp();
+    const res = await api(header).loyalty();
+    const { code, points } = (res.body as { card: { referral: { code: string; points: number } } }).card.referral;
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+    expect(points).toBe(5);
+
+    const unknown = await api().register({ ...signUpInput("awa@mail.fr", "Awa"), referralCode: "ZZZZ22" });
+    expect(unknown.status).toBe(400);
+    expect(unknown.body).toMatchObject({ code: "invalid", fieldErrors: { referralCode: expect.any(String) } });
+
+    const ok = await api().register({ ...signUpInput("awa@mail.fr", "Awa"), referralCode: code.toLowerCase() });
+    expect(ok.status).toBe(201);
+    const [row] = await t.sql`select referred_by_customer_id from customer where email = 'awa@mail.fr'`;
+    expect(row.referred_by_customer_id).not.toBeNull();
+  });
 });
 
 describe("vitrine", () => {

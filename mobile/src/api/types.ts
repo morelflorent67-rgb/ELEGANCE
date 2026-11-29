@@ -174,6 +174,8 @@ export interface LoyaltyResponse {
     pointsToNext: number;
     cells: { fill: 0 | 0.5 | 1 }[];
     history: { id: string; dateLabel: string; label: string; points: number }[];
+    /** Parrainage (R-104) : code à partager et points donnés à chacun ; null si arrêté. */
+    referral?: { code: string; points: number } | null;
   };
   pointsPerVisit: number;
 }

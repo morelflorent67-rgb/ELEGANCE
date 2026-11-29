@@ -63,6 +63,7 @@ export async function signUpAction(_previous: FormState, formData: FormData): Pr
     lastName: text(formData, "lastName"),
     phone: text(formData, "phone"),
     email: text(formData, "email"),
+    referralCode: text(formData, "referralCode"),
   };
   const result = await registerCustomer(
     db(),

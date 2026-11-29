@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/types";
-import { appointment, customer } from "@/db/schema";
+import { appointment, customer, loyaltyEntry } from "@/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import { normalizePhone } from "@/lib/phone";
 import { recordAudit } from "@/modules/audit/record";
@@ -245,6 +245,28 @@ export async function mergeCustomers(
       .set({ customerId: keep.id })
       .where(eq(appointment.customerId, gone.id))
       .returning({ id: appointment.id });
+    // Fidélité et parrainage (D-114, R-104) : les points et les liens de parrainage suivent les RDV.
+    await tx.update(loyaltyEntry).set({ customerId: keep.id }).where(eq(loyaltyEntry.customerId, gone.id));
+    await tx
+      .update(loyaltyEntry)
+      .set({ referralCustomerId: keep.id })
+      .where(eq(loyaltyEntry.referralCustomerId, gone.id));
+    await tx
+      .update(customer)
+      .set({ referredByCustomerId: null, referredAt: null })
+      .where(and(eq(customer.id, gone.id), eq(customer.referredByCustomerId, keep.id)));
+    await tx
+      .update(customer)
+      .set({ referredByCustomerId: null, referredAt: null })
+      .where(and(eq(customer.id, keep.id), eq(customer.referredByCustomerId, gone.id)));
+    await tx
+      .update(customer)
+      .set({ referredByCustomerId: keep.id })
+      .where(eq(customer.referredByCustomerId, gone.id));
+    const referral =
+      keep.referredByCustomerId || gone.referredByCustomerId === keep.id
+        ? null
+        : { referredByCustomerId: gone.referredByCustomerId, referredAt: gone.referredAt };
     // La fiche fusionnée part avant la mise à jour : son email peut passer sur celle qui reste (un email = une fiche).
     await tx.delete(customer).where(eq(customer.id, gone.id));
 
@@ -269,6 +291,7 @@ export async function mergeCustomers(
         legacyVisits: visits,
         legacyLastVisitOn: latest ?? null,
         originNoticeSentAt: keep.originNoticeSentAt ?? gone.originNoticeSentAt,
+        ...(referral?.referredByCustomerId ? referral : {}),
       })
       .where(eq(customer.id, keep.id));
     await recordAudit(

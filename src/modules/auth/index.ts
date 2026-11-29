@@ -36,7 +36,7 @@ function cookieStore(name: string, options: { secure: boolean; maxAge?: number }
 
 /** Envoie le lien de réinitialisation du mot de passe (hors de la file d'emails : le lien est un secret, D-117). */
 export async function sendPasswordResetEmail(to: string, link: string): Promise<void> {
-  const email = renderPasswordResetEmail({ link, logoUrl: `${siteUrl()}/email/logo.png` });
+  const email = renderPasswordResetEmail({ link, logoUrl: `${siteUrl()}/email/entete.png` });
   await transportFromEnv().send({ to: { email: to }, subject: email.subject, html: email.html, text: email.text });
 }
 

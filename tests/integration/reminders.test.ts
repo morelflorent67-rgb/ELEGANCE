@@ -151,7 +151,7 @@ describe("R-61 : le contenu du rappel", () => {
     expect(sent[0].html).toContain("Coupe &amp; taille de barbe · 30 min");
     expect(sent[0].html).toContain("avec Orhan");
     expect(sent[0].html).toContain("https://exemple.fr/compte/rendez-vous");
-    expect(sent[0].html).toContain("https://exemple.fr/email/logo.png");
+    expect(sent[0].html).toContain("https://exemple.fr/email/entete.png");
     // Samedi 10 h − 48 h = jeudi 5 novembre, 10 h.
     expect(sent[0].text).toContain("jusqu'au jeudi 5 novembre, 10:00");
     expect(sent[0].to.email).toMatch(/@example\.com$/);

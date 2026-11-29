@@ -1,6 +1,6 @@
 // Images de l'app et du site (lot 30, D-127 : direction artistique vert et or).
-// L'icône est celle de l'essai validé par Florent (docs/refonte-essai/icon.png, 1024 × 1024, SANS canal alpha :
-// Apple refuse la transparence) ; le lancement montre le « E » du logo (trois barres ivoire) sur le vert du fond.
+// L'icône est le logo fourni par le client (lot 31) : docs/logo-app/icone.svg, version carrée à fond perdu de
+// docs/logo-app/elegance-logo-client.svg, rendue en 1024 × 1024 SANS canal alpha (Apple refuse la transparence) ; le lancement montre le « E » du logo (trois barres ivoire) sur le vert du fond.
 // Les fonds viennent de docs/refonte-essai/fond-*.png (scripts de fabrication : docs/refonte-essai/scripts/).
 // Outil ponctuel, lancé depuis la racine du dépôt (utilise sharp, déjà installé pour Next) :
 //   node mobile/scripts/make-icons.mjs
@@ -13,6 +13,7 @@ const sharp = require("../../node_modules/.pnpm/sharp@0.35.5_@types+node@20.19.4
 const GREEN = "#012317";
 const IVORY = "#f4f8fa";
 const TRIAL = "docs/refonte-essai";
+const ICON = () => sharp("docs/logo-app/icone.svg", { density: 300 });
 
 /** Le E sur un carré `size`, la lettre occupant `ratio` de la largeur. */
 function svg(size, ratio) {
@@ -30,7 +31,7 @@ function svg(size, ratio) {
 
 mkdirSync("mobile/assets", { recursive: true });
 // Icône : jamais de canal alpha (removeAlpha), fond plein.
-await sharp(`${TRIAL}/icon.png`).resize(1024, 1024).flatten({ background: "#000000" }).removeAlpha().png().toFile("mobile/assets/icon.png");
+await ICON().resize(1024, 1024).flatten({ background: "#000000" }).removeAlpha().png().toFile("mobile/assets/icon.png");
 // Lancement : le E seul, sur le vert du fond.
 await sharp(svg(1024, 0.3)).flatten({ background: GREEN }).removeAlpha().png().toFile("mobile/assets/splash-icon.png");
 // Logo ivoire de l'accueil (le SVG du site, en PNG transparent : l'app n'embarque pas de lecteur SVG).
@@ -41,7 +42,7 @@ await sharp(`${TRIAL}/fond-portrait.png`).webp({ quality: 85 }).toFile("mobile/a
 await sharp(`${TRIAL}/fond-portrait.png`).resize({ width: 1080 }).webp({ quality: 85 }).toFile("public/fond/fond-portrait.webp");
 await sharp(`${TRIAL}/fond-paysage.png`).webp({ quality: 85 }).toFile("public/fond/fond-paysage.webp");
 // Icône du site (manifeste, écran d'accueil) : la même que l'app.
-await sharp(`${TRIAL}/icon.png`).resize(512, 512).removeAlpha().png().toFile("public/icone-app.png");
+await ICON().resize(512, 512).removeAlpha().png().toFile("public/icone-app.png");
 for (const file of ["mobile/assets/icon.png", "mobile/assets/fond.webp", "public/fond/fond-portrait.webp", "public/fond/fond-paysage.webp", "public/icone-app.png"]) {
   const meta = await sharp(file).metadata();
   console.log(file, meta.width, "×", meta.height, meta.hasAlpha ? "ALPHA" : "sans alpha");

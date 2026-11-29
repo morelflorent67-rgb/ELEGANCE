@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { removeReferrerByManager, setReferrerByManager } from "@/modules/referral/referral";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { DateTime } from "luxon";
@@ -604,6 +605,26 @@ export async function adjustLoyaltyAction(input: unknown): Promise<TeamResult<{ 
       managerActorId: user.id,
     });
     return { ok: true, balance: result.balance };
+  });
+}
+
+/** Parrainage (R-104) : le gérant pose le parrain d'un nouveau client avec le code du parrain. */
+export async function setReferrerAction(input: unknown): Promise<TeamResult> {
+  const parsed = z.object({ customerId: uuid, code: z.string().max(20) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  return asManager(async (user) => {
+    await setReferrerByManager(db(), { ...parsed.data, managerActorId: user.id });
+    return { ok: true };
+  });
+}
+
+/** Parrainage (R-104) : retire un parrain posé par erreur, tant que les points n'ont pas été donnés. */
+export async function removeReferrerAction(input: unknown): Promise<TeamResult> {
+  const parsed = z.object({ customerId: uuid }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  return asManager(async (user) => {
+    await removeReferrerByManager(db(), { customerId: parsed.data.customerId, managerActorId: user.id });
+    return { ok: true };
   });
 }
 

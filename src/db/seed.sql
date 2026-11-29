@@ -22,8 +22,8 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Carte (10 prestations, prix en centimes) et barème de fidélité (D-114) : points par passage, coupe offerte possible.
 INSERT INTO service (id, name, price_cents, duration_min, performed_by, bookable_online, sort_order, loyalty_points, loyalty_reward_eligible) VALUES
-  ('00000000-0000-4000-8000-000000000b01', 'Coupe homme', 1800, 30, 'barber', true, 1, 10, true),
-  ('00000000-0000-4000-8000-000000000b02', 'Coupe & taille de barbe', 2800, 30, 'barber', true, 2, 10, true),
+  ('00000000-0000-4000-8000-000000000b01', 'Coupe homme', 1800, 30, 'barber', true, 1, 5, true),
+  ('00000000-0000-4000-8000-000000000b02', 'Coupe & taille de barbe', 2800, 30, 'barber', true, 2, 5, true),
   ('00000000-0000-4000-8000-000000000b03', 'Coupe, tarif formation', 1000, 45, 'apprentice', true, 3, 5, false),
   ('00000000-0000-4000-8000-000000000b04', 'Coupe & taille de barbe, tarif formation', 1500, 45, 'apprentice', true, 4, 5, false),
   ('00000000-0000-4000-8000-000000000b05', 'Taillage barbe', 1200, 15, 'barber', true, 5, 5, false),

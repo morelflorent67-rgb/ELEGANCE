@@ -49,6 +49,12 @@ const MESSAGES: Partial<Record<TeamError, string>> = {
   no_reward_to_cancel: "Aucune coupe offerte à annuler sur ce rendez-vous.",
   invalid_adjustment: "Indiquez un nombre de points (positif ou négatif, pas zéro) et un motif.",
   loyalty_negative: "Le solde ne peut pas descendre sous 0 point.",
+  referral_code_unknown: "Ce code de parrainage n'existe pas. Vérifiez-le avec le parrain (6 caractères).",
+  referral_self: "Un client ne peut pas être son propre parrain, ni le parrain de son parrain.",
+  referral_already_set: "Ce client a déjà un parrain.",
+  referral_not_new_customer: "Le parrainage est réservé aux nouveaux clients : ce client est déjà venu au salon.",
+  referral_not_set: "Ce client n'a pas de parrain.",
+  referral_already_rewarded: "Les points du parrainage sont déjà donnés : corrigez plutôt les soldes à la main.",
   invalid_pairing:
     "Le terminal a refusé ce code. Générez-en un nouveau sur le terminal (Connexions, API) et vérifiez le code marchand.",
   payment_not_found: "Cet encaissement n'existe plus.",

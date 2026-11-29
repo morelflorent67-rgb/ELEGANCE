@@ -35,7 +35,7 @@ async function pastVisits(email: string, count: number) {
 }
 
 test.describe("côté client : la carte de fidélité", () => {
-  test("R-96 : trois passages honorés = 30 points, la carte se remplit et dit combien de passages restent", async ({
+  test("R-96 : trois passages honorés = 15 points (5 par coupe, lot 31), la carte se remplit et dit combien de passages restent", async ({
     page,
   }) => {
     const client = newClient();
@@ -43,10 +43,11 @@ test.describe("côté client : la carte de fidélité", () => {
     await pastVisits(client.email, 3);
     await page.goto("/compte/rendez-vous");
     const card = page.getByRole("region", { name: "Ma carte de fidélité" });
-    await expect(card.getByText("30 / 100 points")).toBeVisible();
-    await expect(card.getByText("Encore 7 passages avant votre coupe offerte.")).toBeVisible();
-    await expect(card.locator('[data-fill="1"]')).toHaveCount(3);
-    await expect(card.locator('[data-fill="0"]')).toHaveCount(7);
+    await expect(card.getByText("15 / 100 points")).toBeVisible();
+    await expect(card.getByText("Encore 17 passages avant votre coupe offerte.")).toBeVisible();
+    await expect(card.locator('[data-fill="1"]')).toHaveCount(1);
+    await expect(card.locator('[data-fill="0.5"]')).toHaveCount(1);
+    await expect(card.locator('[data-fill="0"]')).toHaveCount(8);
     await card.getByText("Historique").click();
     await expect(
       card.getByRole("list", { name: "Historique des points" }).getByRole("listitem"),
@@ -66,7 +67,7 @@ test.describe("côté client : la carte de fidélité", () => {
   test("l'accueil annonce le programme, construit depuis la base ; arrêté, il disparaît", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("loyalty-pitch")).toHaveText(
-      "Carte de fidélité · 10 passages = une coupe offerte",
+      "Carte de fidélité · 20 passages = une coupe offerte",
     );
     await sql`update salon_settings set loyalty_enabled = false`;
     await refreshVitrine();
@@ -164,13 +165,13 @@ test.describe("espace gérant", () => {
     await page.getByLabel("Chercher un client").fill("thomas dur");
     await page.getByRole("link", { name: /Thomas Durand/ }).click();
     await expect(page).toHaveURL(new RegExp(`/equipe/gerant/clients/${thomas.id}`));
-    await expect(page.getByLabel("Solde de points")).toHaveText("10 / 100 points");
+    await expect(page.getByLabel("Solde de points")).toHaveText("5 / 100 points");
     const submit = page.getByRole("button", { name: "Enregistrer la correction" });
     await page.getByLabel("Points à ajouter ou retirer").fill("25");
     await expect(submit).toBeDisabled();
     await page.getByLabel("Motif de la correction").fill("Carte papier du salon");
     await submit.click();
-    await expect(page.getByLabel("Solde de points")).toHaveText("35 / 100 points");
+    await expect(page.getByLabel("Solde de points")).toHaveText("30 / 100 points");
     await expect(page.getByText("Correction du gérant").first()).toBeVisible();
     // R-100 : jamais sous 0.
     await page.getByLabel("Points à ajouter ou retirer").fill("-500");

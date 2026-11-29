@@ -1,5 +1,6 @@
 import { visitsToReward } from "@/modules/loyalty/points";
 import type { LoyaltyCard as LoyaltyCardData } from "@/modules/loyalty";
+import { ReferralShare } from "./referral-share";
 
 /** Une case de la carte : vide, à moitié pleine (5 points) ou pleine. */
 function Cell({ fill }: { fill: 0 | 0.5 | 1 }) {
@@ -65,6 +66,7 @@ export function LoyaltyCardView({
           ? "Votre coupe offerte vous attend : dites-le au salon lors de votre prochain passage."
           : `Encore ${visits} passage${visits > 1 ? "s" : ""} avant votre coupe offerte.`}
       </p>
+      {card.referral ? <ReferralShare code={card.referral.code} points={card.referral.points} /> : null}
       {history.length > 0 ? (
         <details className="text-[13px]">
           <summary className="min-h-10 cursor-pointer py-2 text-stone">Historique</summary>

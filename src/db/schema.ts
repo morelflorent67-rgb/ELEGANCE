@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigserial,
   boolean,
   check,
@@ -68,13 +69,18 @@ export const seriesMonthlyMode = pgEnum("series_monthly_mode", [
 /** Encaissement au terminal (D-105) : en cours sur le terminal, réussi, refusé ou expiré, annulé par l'équipe. */
 export const paymentStatus = pgEnum("payment_status", ["pending", "successful", "failed", "cancelled"]);
 export const emailStatus = pgEnum("email_status", ["pending", "sent", "failed"]);
-/** Carte de fidélité (D-114) : gain, retrait d'un gain, coupe offerte utilisée, utilisation annulée, correction du gérant. */
+/**
+ * Carte de fidélité (D-114) : gain, retrait d'un gain, coupe offerte utilisée, utilisation annulée, correction du gérant ;
+ * points de parrainage et leur retrait (R-104, D-128).
+ */
 export const loyaltyEntryKind = pgEnum("loyalty_entry_kind", [
   "earn",
   "reversal",
   "redeem",
   "redeem_cancel",
   "adjust",
+  "referral",
+  "referral_reversal",
 ]);
 
 /** Réglages du salon : une seule ligne (principe 8, R-01 à R-07). */
@@ -106,6 +112,8 @@ export const salonSettings = pgTable(
     loyaltyEnabled: boolean("loyalty_enabled").notNull().default(true),
     loyaltyRewardThreshold: integer("loyalty_reward_threshold").notNull().default(100),
     loyaltyStartedAt: instant("loyalty_started_at").notNull().defaultNow(),
+    /** Parrainage (R-104, D-128) : points donnés au parrain et au filleul à la première visite du filleul. 0 : arrêté. */
+    referralPoints: integer("referral_points").notNull().default(5),
     managerPinHash: text("manager_pin_hash"), // R-73
   },
   (t) => [
@@ -113,6 +121,7 @@ export const salonSettings = pgTable(
     check("salon_settings_review_url", sql`${t.reviewUrl} is null or ${t.reviewUrl} ~ '^https?://[^ ]+$'`),
     check("salon_settings_review_count", sql`${t.reviewCount} is null or ${t.reviewCount} > 0`),
     check("salon_settings_loyalty", sql`${t.loyaltyRewardThreshold} > 0`),
+    check("salon_settings_referral", sql`${t.referralPoints} >= 0 and ${t.referralPoints} <= 1000`),
     check("salon_settings_waitlist", sql`${t.waitlistHoldMinutes} > 0 and ${t.winbackAfterDays} > 0`),
     check("salon_settings_positive", sql`${t.minNoticeMinutes} >= 0 and ${t.maxHorizonDays} > 0`),
     check(
@@ -219,6 +228,11 @@ export const customer = pgTable(
     legacyLastVisitOn: date("legacy_last_visit_on", { mode: "string" }),
     /** Premier email reçu par une fiche importée : il a dit d'où vient l'adresse (D-78). */
     originNoticeSentAt: instant("origin_notice_sent_at"),
+    /** Code de parrainage (R-104) : 6 caractères tirés au hasard, unique, posé à la première lecture. */
+    referralCode: text("referral_code"),
+    /** Parrain (R-104) : posé à l'inscription ou par le gérant, une seule fois, seulement pour un nouveau client. */
+    referredByCustomerId: uuid("referred_by_customer_id").references((): AnyPgColumn => customer.id),
+    referredAt: instant("referred_at"),
     anonymizedAt: instant("anonymized_at"),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
@@ -230,6 +244,13 @@ export const customer = pgTable(
     // Fiches au même numéro (doublons possibles, D-79) et recherche par téléphone.
     index("customer_phone_idx").on(t.phone),
     check("customer_legacy_visits", sql`${t.legacyVisits} is null or ${t.legacyVisits} >= 0`),
+    uniqueIndex("customer_referral_code_unique").on(t.referralCode),
+    index("customer_referred_by_idx").on(t.referredByCustomerId),
+    check("customer_referral_code", sql`${t.referralCode} is null or ${t.referralCode} ~ '^[A-HJ-NP-Z2-9]{6}$'`),
+    check(
+      "customer_referral_self",
+      sql`${t.referredByCustomerId} is null or (${t.referredByCustomerId} <> ${t.id} and ${t.referredAt} is not null)`,
+    ),
   ],
 );
 
@@ -466,11 +487,17 @@ export const loyaltyEntry = pgTable(
     /** Montant corrigé du RDV avant la remise : rétabli si l'utilisation est annulée. */
     previousAdjustedCents: integer("previous_adjusted_cents"),
     reason: text("reason"),
+    /** Parrainage (R-104) : le filleul dont la première visite a donné ces points (au parrain comme au filleul). */
+    referralCustomerId: uuid("referral_customer_id").references((): AnyPgColumn => customer.id),
     actorType: actorType("actor_type").notNull(),
     actorId: text("actor_id"),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
   (t) => [
+    check(
+      "loyalty_entry_referral",
+      sql`(${t.kind}::text in ('referral', 'referral_reversal')) = (${t.referralCustomerId} is not null)`,
+    ),
     check("loyalty_entry_points", sql`${t.points} <> 0`),
     check("loyalty_entry_adjust_reason", sql`${t.kind} <> 'adjust' or char_length(btrim(${t.reason})) > 0`),
     // R-99 (une seule coupe offerte par RDV) et R-100 (solde jamais négatif) : voir la migration 0015 et `redeemReward`.

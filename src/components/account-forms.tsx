@@ -61,7 +61,7 @@ export function LoginForm({
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="karim.benali@email.fr"
+          placeholder="example@mail.fr"
           defaultValue={state.values?.email}
           {...errorProps(state, "email")}
         />
@@ -91,9 +91,12 @@ export function LoginForm({
 export function SignUpForm({
   idPrefix = "signup",
   onSuccess,
+  referralCode,
 }: {
   idPrefix?: string;
   onSuccess?: (result: Success) => void;
+  /** Code de parrainage reçu par lien (`/inscription?parrain=…`), pré-rempli (R-104). */
+  referralCode?: string;
 }) {
   const { state, formAction, pending } = useAccountForm(signUpAction, onSuccess);
   const v = state.values ?? {};
@@ -163,6 +166,26 @@ export function SignUpForm({
           {...errorProps(state, "password")}
         />
       </Field>
+      <Field
+        id={`${idPrefix}-referralCode`}
+        label="Code de parrainage"
+        aside="facultatif"
+        hint="Un proche vous a donné son code ? Vous recevrez tous les deux des points à votre première visite."
+        error={state.fieldErrors?.referralCode}
+      >
+        <input
+          id={`${idPrefix}-referralCode`}
+          name="referralCode"
+          type="text"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={12}
+          className="uppercase tracking-[0.2em]"
+          defaultValue={v.referralCode ?? referralCode}
+          {...errorProps(state, "referralCode")}
+        />
+      </Field>
       <div className="flex flex-col gap-1">
         <label className="flex min-h-11 items-start gap-3.5 text-[13px] leading-[1.55] text-ivory-soft">
           <input
@@ -217,7 +240,7 @@ export function ForgotPasswordForm() {
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="karim.benali@email.fr"
+          placeholder="example@mail.fr"
           defaultValue={state.values?.email}
           {...errorProps(state, "email")}
         />

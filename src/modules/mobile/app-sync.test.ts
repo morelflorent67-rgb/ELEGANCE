@@ -63,6 +63,13 @@ const SALON_ONLY = new Set([
   "no_reward_to_cancel",
   "invalid_adjustment",
   "loyalty_negative",
+  // Parrainage posé par le gérant ; à l'inscription dans l'app, le refus arrive en erreur de champ (`referralCode`).
+  "referral_code_unknown",
+  "referral_self",
+  "referral_already_set",
+  "referral_not_new_customer",
+  "referral_not_set",
+  "referral_already_rewarded",
   "invalid_hours",
   "invalid_closure",
   "invalid_absence",

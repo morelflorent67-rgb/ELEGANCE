@@ -100,7 +100,7 @@ export function renderReminderEmail(data: ReminderData): RenderedEmail {
 <div style="padding-top:14px;font-size:14px;line-height:1.6;color:${COLORS.stone};">${forNameHtml(data.forName)}avec ${escapeHtml(data.staffFirstName)}<br>${escapeHtml(address)}</div>
 </td></tr></table>
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;border:1px solid #5a564f;"><tr><td valign="top" width="36" style="padding:20px 0 20px 20px;font-size:18px;line-height:1.3;color:${COLORS.gold};">!</td><td style="padding:20px 20px 20px 8px;font-size:15px;line-height:1.55;color:${COLORS.ivorySoft};">${escapeHtml(changeText)}</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;border:1px solid ${COLORS.goldEdge};"><tr><td valign="top" width="36" style="padding:20px 0 20px 20px;font-size:18px;line-height:1.3;color:${COLORS.gold};">!</td><td style="padding:20px 20px 20px 8px;font-size:15px;line-height:1.55;color:${COLORS.ivorySoft};">${escapeHtml(changeText)}</td></tr></table>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;"><tr>
 <td width="50%" style="padding-right:6px;">${manageButton(data, data.manageUrl)}</td>

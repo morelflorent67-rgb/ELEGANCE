@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizePhone } from "@/lib/phone";
+import { normalizeReferralCode } from "@/modules/referral/code";
 
 // Validation des formulaires de compte (R-70, D-126). Les messages sont affichés tels quels au client.
 
@@ -27,6 +28,14 @@ const phone = z
   )
   .transform((value) => (value === "" ? null : normalizePhone(value)));
 
+// Code de parrainage facultatif (R-104) : vide → absent ; sinon 6 caractères, remis en majuscules.
+const referralCode = z
+  .string()
+  .nullish()
+  .transform((value) => (value ?? "").trim())
+  .refine((value) => value === "" || normalizeReferralCode(value) !== null, "Ce code de parrainage n'existe pas.")
+  .transform((value) => (value === "" ? null : normalizeReferralCode(value)));
+
 const newPassword = z.string().min(8, "8 caractères minimum.").max(72, "72 caractères au maximum.");
 
 /** Création de compte : prénom, nom, email, mot de passe, conditions acceptées et téléphone facultatif (R-70, R-71, D-126). */
@@ -37,6 +46,7 @@ export const signUpSchema = z.object({
   email,
   password: newPassword,
   acceptTerms: z.literal(true, { error: "Acceptez les conditions pour créer votre compte." }),
+  referralCode,
 });
 
 export const loginSchema = z.object({

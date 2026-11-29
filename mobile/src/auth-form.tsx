@@ -24,7 +24,7 @@ export function AuthForm({
   const { api, signIn } = useSession();
   const [mode, setMode] = useState(initialMode);
   const register = mode === "signup";
-  const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", password: "" });
+  const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", password: "", referralCode: "" });
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);

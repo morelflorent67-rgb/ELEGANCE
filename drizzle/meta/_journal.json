@@ -134,6 +134,20 @@
       "when": 1795018171044,
       "tag": "0018_apple_review",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795971111026,
+      "tag": "0019_loyalty_five_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795971253461,
+      "tag": "0020_referral",
+      "breakpoints": true
     }
   ]
 }

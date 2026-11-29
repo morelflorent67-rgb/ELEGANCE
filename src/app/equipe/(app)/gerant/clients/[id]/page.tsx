@@ -8,8 +8,10 @@ import { db } from "@/db/client";
 import { capitalize, formatDay } from "@/lib/format";
 import { loadCustomerFile } from "@/modules/customers/staff-view";
 import { getLoyaltyCard } from "@/modules/loyalty";
+import { referralViewFor } from "@/modules/referral/referral";
 import { managerUnlocked, requireStaff } from "../../../../_lib/session";
 import { LoyaltyCard } from "./loyalty-card";
+import { ReferralPanel } from "./referral-panel";
 import { ManagerClientActions } from "./manager-client-actions";
 
 export const metadata: Metadata = { title: "Client · espace gérant" };
@@ -44,6 +46,7 @@ async function ManagerClient({
 
   const now = new Date();
   const loyalty = await getLoyaltyCard(db(), file.id, now);
+  const referral = loyalty.enabled ? await referralViewFor(db(), file.id, now) : null;
   const upcoming = file.appointments.filter(
     (a) => a.status === "confirmed" && a.endsAt > now,
   ).length;
@@ -80,10 +83,16 @@ async function ManagerClient({
               kind: h.kind,
               points: h.points,
               dateLabel: capitalize(formatDay(h.appointmentStartsAt ?? h.createdAt)),
-              detail: h.serviceNames.join(", ") || h.reason || "",
+              detail: h.referral
+                ? h.referral.role === "referee"
+                  ? "Bienvenue (filleul)"
+                  : `Filleul : ${h.referral.firstName}`
+                : h.serviceNames.join(", ") || h.reason || "",
             }))}
           />
         ) : null}
+
+        {referral && referral.points > 0 ? <ReferralPanel customerId={file.id} view={referral} /> : null}
 
         <ManagerClientActions
           customerId={file.id}

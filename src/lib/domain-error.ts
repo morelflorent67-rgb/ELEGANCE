@@ -75,6 +75,13 @@ export type DomainErrorCode =
   | "no_reward_to_cancel"
   | "invalid_adjustment"
   | "loyalty_negative"
+  // Parrainage (R-104, D-128)
+  | "referral_code_unknown"
+  | "referral_self"
+  | "referral_already_set"
+  | "referral_not_new_customer"
+  | "referral_not_set"
+  | "referral_already_rewarded"
   // Horaires et fermetures (R-01, R-03)
   | "invalid_hours"
   | "invalid_closure"

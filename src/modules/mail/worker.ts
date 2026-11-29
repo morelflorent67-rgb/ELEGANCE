@@ -224,7 +224,7 @@ async function renderConfirmation(
       changeableOnline: appt.createdAt.getTime() <= changeDeadline.getTime(),
       manageUrl: `${options.baseUrl}/compte/rendez-vous`,
       calendarUrl: calendarUrl(appt, options),
-      logoUrl: `${options.baseUrl}/email/logo.png`,
+      logoUrl: `${options.baseUrl}/email/entete.png`,
     }),
   );
 }
@@ -299,7 +299,7 @@ async function renderModification(
       changeableOnline: new Date(payload.data.changedAt).getTime() <= changeDeadline.getTime(),
       manageUrl: `${options.baseUrl}/compte/rendez-vous`,
       calendarUrl: calendarUrl(appt, options),
-      logoUrl: `${options.baseUrl}/email/logo.png`,
+      logoUrl: `${options.baseUrl}/email/entete.png`,
       changedBy: payload.data.by === "salon" ? "salon" : "customer",
     }),
   );
@@ -328,7 +328,7 @@ async function renderCancellation(
       items: appt.items,
       staffFirstName: appt.staffFirstName,
       bookUrl: `${options.baseUrl}/reservation`,
-      logoUrl: `${options.baseUrl}/email/logo.png`,
+      logoUrl: `${options.baseUrl}/email/entete.png`,
       cancelledBy: payload.success && payload.data.by === "salon" ? "salon" : "customer",
       ...(dates.length > 1 ? { dates } : {}),
     }),
@@ -380,7 +380,7 @@ async function renderSeriesConfirmation(
       extended: payload.data.extended === true,
       manageUrl: `${options.baseUrl}/compte/rendez-vous`,
       calendarUrl: `${options.baseUrl}/api/agenda/serie/${series.id}?t=${signToken(options.secret, seriesCalendarSubject(series.id))}`,
-      logoUrl: `${options.baseUrl}/email/logo.png`,
+      logoUrl: `${options.baseUrl}/email/entete.png`,
     }),
   );
 }
@@ -433,7 +433,7 @@ async function renderReminder(
       // R-30, R-32 : si le cron est en retard, la date limite peut être passée à l'envoi.
       changeableOnline: now.getTime() <= changeDeadline.getTime(),
       manageUrl: `${options.baseUrl}/compte/rendez-vous`,
-      logoUrl: `${options.baseUrl}/email/logo.png`,
+      logoUrl: `${options.baseUrl}/email/entete.png`,
     }),
   );
 }
@@ -464,7 +464,7 @@ async function renderReviewInvitation(
       rebookUrl: `${options.baseUrl}/reservation?reprendre=${appt.id}`,
       bookUrl: `${options.baseUrl}/reservation`,
       unsubscribeUrl: `${options.baseUrl}/avis/desinscription?c=${appt.customerId}&t=${token}`,
-      logoUrl: `${options.baseUrl}/email/logo.png`,
+      logoUrl: `${options.baseUrl}/email/entete.png`,
     }),
   );
 }
@@ -506,7 +506,7 @@ async function renderWaitlistOffer(
       offerUrl: `${options.baseUrl}/attente/${offer.id}`,
       cutoffHours: settings?.changeCutoffHours ?? 1,
       maxUpcoming: settings?.maxUpcomingPerCustomer ?? 5,
-      logoUrl: `${options.baseUrl}/email/logo.png`,
+      logoUrl: `${options.baseUrl}/email/entete.png`,
     }),
   };
 }
@@ -552,7 +552,7 @@ async function renderWinback(
       bookUrl: `${options.baseUrl}/reservation`,
       rebookUrl: `${options.baseUrl}/reservation?reprendre=${appt.id}`,
       unsubscribeUrl: `${options.baseUrl}/relance/desinscription?c=${appt.customerId}&t=${token}`,
-      logoUrl: `${options.baseUrl}/email/logo.png`,
+      logoUrl: `${options.baseUrl}/email/entete.png`,
     }),
   );
 }

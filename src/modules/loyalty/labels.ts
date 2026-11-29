@@ -4,7 +4,9 @@ import { service } from "@/db/schema";
 import type { LoyaltyHistoryLine } from "./ledger";
 
 /** Le libellé d'une ligne d'historique côté client : la prestation d'un passage, ou la nature de l'écriture. */
-export function loyaltyEntryLabel(line: Pick<LoyaltyHistoryLine, "kind" | "serviceNames">): string {
+export function loyaltyEntryLabel(
+  line: Pick<LoyaltyHistoryLine, "kind" | "serviceNames"> & Partial<Pick<LoyaltyHistoryLine, "referral">>,
+): string {
   switch (line.kind) {
     case "earn":
       return line.serviceNames.join(" + ") || "Passage au salon";
@@ -16,6 +18,12 @@ export function loyaltyEntryLabel(line: Pick<LoyaltyHistoryLine, "kind" | "servi
       return "Coupe offerte annulée";
     case "adjust":
       return "Ajustement par le salon";
+    case "referral":
+      return line.referral?.role === "referrer"
+        ? `Parrainage de ${line.referral.firstName}`
+        : "Bienvenue : parrainage";
+    case "referral_reversal":
+      return "Parrainage retiré (rendez-vous non honoré)";
   }
 }
 

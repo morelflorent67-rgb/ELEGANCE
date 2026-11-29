@@ -98,7 +98,7 @@ describe("R-60 : un email de confirmation part dès la réservation", () => {
     expect(sent[0].html).toContain("À mardi, Thomas.");
     expect(sent[0].html).toContain("Coupe &amp; taille de barbe · 30 min");
     expect(sent[0].html).toContain("avec Orhan");
-    expect(sent[0].html).toContain("https://exemple.fr/email/logo.png");
+    expect(sent[0].html).toContain("https://exemple.fr/email/entete.png");
     expect(sent[0].html).toContain(`https://exemple.fr/api/agenda/${created.id}?t=`);
     expect(sent[0].html).toContain("https://exemple.fr/compte/rendez-vous");
 
