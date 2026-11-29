@@ -1,10 +1,9 @@
-import { ClientBackdrop } from "@/components/client/eclipse-background";
+import { ClientBackdrop } from "@/components/client/backdrop";
 import "./client.css";
 
 // Gabarit de l'interface client (D-72, lot 12) : la page tient dans une colonne de la largeur d'un téléphone. Sur
-// téléphone elle occupe tout l'écran ; sur tablette et ordinateur, elle est centrée. Derrière (lot 18, D-113) :
-// l'éclipse bleue animée sur l'accueil, une image figée ailleurs. La colonne est transparente : les sections qui
-// ont besoin d'un fond opaque le posent elles-mêmes.
+// téléphone elle occupe tout l'écran ; sur tablette et ordinateur, elle est centrée. Derrière (lot 30, D-127) : le
+// fond fixe vert et or. La colonne est transparente : les sections qui ont besoin d'un fond opaque le posent elles-mêmes.
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="client min-h-dvh font-normal">

@@ -34,7 +34,7 @@ export default async function HomePage() {
       />
       <main>
         <Arrival />
-        <div className="home-rest">
+        <div>
           <ReviewsBadge count={data.reviewCount} />
           {data.loyaltyPitch ? (
             <p

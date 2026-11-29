@@ -9,60 +9,45 @@
  */
 
 /*
- * Direction artistique bleue (lot 18, D-111) : les couleurs du côté client sont redéfinies ici, sous `.client`, et
- * jamais dans theme.css, pour que la tablette (/equipe) garde ses couleurs. Les utilitaires Tailwind (bg-ink,
- * bg-gold…) lisent ces variables.
+ * Direction artistique vert et or (lot 30, D-127, remplace la bleue du lot 18) : les couleurs du côté client sont
+ * redéfinies ici, sous `.client`, et jamais dans theme.css, pour que la tablette (/equipe) garde les siennes. Les
+ * utilitaires Tailwind (bg-ink, bg-gold, text-gold…) lisent ces variables ; un or écrit en dur s'écrit
+ * `rgb(var(--accent-rgb) / x)`. Valeurs relevées sur le fond et les maquettes (docs/refonte-essai/).
  */
 .client {
-  --color-ink: #000d1d; /* bleu nuit de l'éclipse, mesuré sur la maquette */
-  --color-charcoal: #04172e;
-  --color-graphite: #0a1f3a;
-  --color-graphite-light: #102a4d;
-  --color-disabled: #16283f;
-  --color-gold: #3d8bff; /* bleu lumineux du halo : remplace le doré */
-  --color-gold-shine: #5fd8ff; /* reflet cyan de la confirmation */
-  --accent-rgb: 61 139 255;
-  --color-scrim: rgb(0 6 14 / 0.78);
-  --color-bar: rgb(0 13 29 / 0.94);
+  --color-ink: #01180f; /* vert presque noir du fond */
+  --color-charcoal: #022417;
+  --color-graphite: #053021;
+  --color-graphite-light: #0a3b2a;
+  --color-disabled: #0e3326;
+  --color-gold: #e3b25c; /* or des boutons et des liserés */
+  --color-gold-shine: #fee3a6; /* reflet clair de l'or */
+  --accent-rgb: 227 178 92;
+  --color-scrim: rgb(0 10 6 / 0.78);
+  --color-bar: rgb(1 24 15 / 0.94);
+  --gold-grad: linear-gradient(180deg, #fee3a6 0%, #eecc87 50%, #cc7e2b 100%);
+  --gold-edge: #c4aa67;
+  --gold-soft: #b5af9d;
 }
 html:has(.client) {
-  background: #000d1d;
+  background: #01180f;
 }
 
-/* ---------- Fond : éclipse animée (accueil) et image figée (autres pages) ---------- */
-.client .eclipse-canvas {
-  background: radial-gradient(120% 80% at 60% 45%, #00122a 0%, #000d1d 60%, #000a17 100%);
-  animation: c-fade 1.4s ease 0.15s both;
+/* ---------- Fond fixe (lot 30) : l'image de l'essai validé, sans aucun mouvement ---------- */
+.client .client-backdrop {
+  background: #012317 url("/fond/fond-portrait.webp") center / cover no-repeat;
 }
-.opening-skip .client .eclipse-canvas {
-  animation: none;
+@media (min-aspect-ratio: 1/1) {
+  .client .client-backdrop {
+    background-image: url("/fond/fond-paysage.webp");
+  }
 }
-.client .eclipse-still {
-  background: #000d1d url("/fond/eclipse-portrait.webp") center / cover no-repeat;
-}
-.client .eclipse-still::after {
+/* Hors accueil, un voile léger garde la lecture nette quand un texte passe sur une feuille ou un trait lumineux. */
+.client .client-backdrop[data-veil="true"]::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(0 13 29 / 0.5); /* discrète : la lisibilité d'abord */
-}
-@media (min-aspect-ratio: 1/1) {
-  .client .eclipse-still {
-    background-image: url("/fond/eclipse-paysage.webp");
-  }
-}
-/* Sous l'arrivée, le fond opaque recouvre l'éclipse en montant, avec un fondu. */
-.client .home-rest {
-  position: relative;
-  background: var(--color-ink);
-}
-.client .home-rest::before {
-  content: "";
-  position: absolute;
-  inset: -72px 0 auto;
-  height: 72px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgb(0 13 29 / 0), var(--color-ink));
+  background: rgb(0 20 13 / 0.35);
 }
 
 /* Chiffres de Cormorant Garamond alignés (prix, heures, dates), comme les maquettes. */

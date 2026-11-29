@@ -210,7 +210,8 @@ test("D-72 : sur ordinateur, la même page dans une colonne de téléphone, le f
   });
   expect(column.width).toBe(430);
   expect(Math.round(column.x)).toBe(Math.round((1440 - 430) / 2));
-  await expect(page.locator("canvas.eclipse-canvas")).toBeVisible(); // lot 18 : l'éclipse remplace le fond vivant
+  // Lot 30 : le fond fixe, version paysage, autour de la colonne.
+  await expect(page.locator(".client-backdrop")).toHaveCSS("background-image", /fond-paysage\.webp/);
   await noHorizontalScroll(page);
   await context.close();
 });
@@ -245,39 +246,39 @@ test("D-112 : le bandeau « Plus de 1 000 avis » vient de la base, sans source 
   await expect(page.getByRole("region", { name: "Avis des clients" })).toHaveCount(0);
 });
 
-// Lot 18 (D-111, D-113) : direction artistique bleue et fond animé.
-test("lot 18 : fond bleu nuit et accent bleu côté client, éclipse animée sur l'accueil seulement", async ({
-  page,
-}) => {
+// Lot 30 (D-127) : direction artistique vert et or, fond fixe partout (plus d'éclipse animée).
+test("lot 30 : fond vert et accent or côté client", async ({ page }) => {
   await page.goto("/");
   const vars = await page.locator(".client").first().evaluate((el) => {
     const s = getComputedStyle(el);
     return { ink: s.getPropertyValue("--color-ink").trim(), gold: s.getPropertyValue("--color-gold").trim() };
   });
-  expect(vars).toEqual({ ink: "#000d1d", gold: "#3d8bff" });
+  expect(vars).toEqual({ ink: "#01180f", gold: "#e3b25c" });
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe(
-    "rgb(0, 13, 29)",
+    "rgb(1, 24, 15)",
   );
-  // Décoratif : caché des lecteurs d'écran, sans effet sur les clics.
-  const layer = page.locator("canvas.eclipse-canvas").locator("..");
-  await expect(layer).toHaveAttribute("aria-hidden", "true");
-  await expect(layer).toHaveCSS("pointer-events", "none");
-  await expect(page.locator(".eclipse-still")).toHaveCount(0);
-
-  // Les autres pages : image figée, aucun WebGL.
-  await page.goto("/reservation");
-  await expect(page.locator(".eclipse-still")).toHaveCount(1);
-  await expect(page.locator("canvas")).toHaveCount(0);
 });
 
-test("lot 18 : l'éclipse s'efface au défilement et revient en haut de page", async ({ page }) => {
+test("lot 30 : le fond est une image fixe sur toutes les pages, sans animation", async ({ page }) => {
+  const { width, height } = page.viewportSize()!;
+  const image = width >= height ? /fond-paysage\.webp/ : /fond-portrait\.webp/; // paysage sur écran large
+  for (const path of ["/", "/reservation", "/compte/rendez-vous"]) {
+    await page.goto(path);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    const backdrop = page.locator(".client-backdrop");
+    await expect(backdrop).toHaveCount(1);
+    await expect(backdrop).toHaveCSS("background-image", image);
+    await expect(backdrop).toHaveCSS("position", "fixed");
+    // Décoratif : caché des lecteurs d'écran, sans effet sur les clics.
+    await expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    await expect(backdrop).toHaveCSS("pointer-events", "none");
+  }
+  // Le fond ne bouge pas au défilement.
   await page.goto("/");
-  const layer = page.locator("canvas.eclipse-canvas").locator("..");
-  await expect(layer).toHaveCSS("opacity", "1");
+  const before = await page.locator(".client-backdrop").boundingBox();
   await page.evaluate(() => window.scrollTo(0, 700));
-  await expect(layer).toHaveCSS("opacity", "0");
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(layer).toHaveCSS("opacity", "1");
+  await expect(page.locator(".client-backdrop")).toHaveCSS("opacity", "1");
+  expect(await page.locator(".client-backdrop").boundingBox()).toEqual(before);
   await noHorizontalScroll(page);
 });
 
