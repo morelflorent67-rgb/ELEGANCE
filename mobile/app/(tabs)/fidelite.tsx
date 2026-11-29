@@ -39,7 +39,7 @@ function Card_({ data }: { data: LoyaltyResponse }) {
   return (
     <>
       <Card accent>
-        <Heading>{card.balance} points</Heading>
+        <Heading gold>{card.balance} points</Heading>
         <View style={{ flexDirection: "row", gap: 6, marginVertical: spacing.sm }} accessibilityLabel={`${card.balance} points sur ${card.threshold}`}>
           {card.cells.map((cell, i) => (
             <View
@@ -48,7 +48,8 @@ function Card_({ data }: { data: LoyaltyResponse }) {
                 flex: 1,
                 height: 26,
                 borderWidth: 1,
-                borderColor: "rgba(239,233,221,0.2)",
+                borderRadius: 5,
+                borderColor: "rgba(196,170,103,0.75)",
                 overflow: "hidden",
               }}
             >

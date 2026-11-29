@@ -44,7 +44,6 @@ export default function SlotStep() {
 
   return (
     <Screen
-      sweep
       footer={
         <Button
           label="Continuer"

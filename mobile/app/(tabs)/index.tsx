@@ -84,10 +84,10 @@ export default function HomeScreen() {
               <Animated.View
                 style={{
                   height: 1,
-                  backgroundColor: "#fff",
+                  backgroundColor: colors.accentShine,
                   opacity: o.beamOpacity,
                   transform: [{ scaleX: o.beamScale }],
-                  shadowColor: "#fff",
+                  shadowColor: colors.accent,
                   shadowOpacity: 0.65,
                   shadowRadius: 5,
                   shadowOffset: { width: 0, height: 0 },
@@ -99,20 +99,20 @@ export default function HomeScreen() {
 
         <View style={{ alignItems: "center", gap: 14, marginTop: 24 }}>
           {[
-            { text: "Bien plus", start: 0.62 },
-            { text: "qu’une coupe.", start: 0.7 },
+            { text: "L’art de sublimer", start: 0.62 },
+            { text: "votre style.", start: 0.7 },
           ].map((line, i) => (
             <View key={line.text} style={{ overflow: "hidden", height: 50, marginTop: i === 0 ? 0 : -12 }}>
               <Animated.Text
                 accessibilityRole="header"
-                accessibilityLabel={i === 0 ? "Bien plus qu’une coupe." : undefined}
+                accessibilityLabel={i === 0 ? "L’art de sublimer votre style." : undefined}
                 accessibilityElementsHidden={i === 1}
                 style={{
-                  fontFamily: fonts.display,
+                  fontFamily: fonts.displayItalic,
                   fontSize: 46,
                   lineHeight: 50,
                   letterSpacing: -0.5,
-                  color: colors.ivory,
+                  color: i === 0 ? colors.ivory : colors.accent,
                   textAlign: "center",
                   transform: [{ translateY: o.between(line.start, 0.7, 54, 0) }],
                 }}
@@ -156,9 +156,11 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <LoadState loading={vitrine.loading} error={vitrine.error} hasData={!!data} reload={vitrine.reload}>
-        {data ? <Details data={data} /> : null}
-      </LoadState>
+      <View style={{ marginHorizontal: -spacing.xl, paddingHorizontal: spacing.xl, backgroundColor: "rgba(1,24,15,0.62)" }}>
+        <LoadState loading={vitrine.loading} error={vitrine.error} hasData={!!data} reload={vitrine.reload}>
+          {data ? <Details data={data} /> : null}
+        </LoadState>
+      </View>
     </Screen>
   );
 }
@@ -233,7 +235,7 @@ function Details({ data }: { data: Vitrine }) {
                   flexDirection: "row",
                   alignItems: "center",
                   ...(index + 1 === today
-                    ? { borderWidth: 1, borderColor: "rgba(61,139,255,0.4)", marginHorizontal: -10, paddingHorizontal: 10 }
+                    ? { borderWidth: 1, borderColor: "rgba(227,178,92,0.4)", marginHorizontal: -10, paddingHorizontal: 10 }
                     : null),
                 }}
               >

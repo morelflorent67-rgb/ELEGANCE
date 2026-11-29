@@ -1,5 +1,6 @@
 import {
   CormorantGaramond_500Medium,
+  CormorantGaramond_500Medium_Italic,
   CormorantGaramond_600SemiBold,
 } from "@expo-google-fonts/cormorant-garamond";
 import {
@@ -14,11 +15,9 @@ import { DarkTheme, Stack, ThemeProvider, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { BookingProvider } from "@/booking";
-import { EclipseBackground } from "@/eclipse-background";
-import { homeFade } from "@/home-scroll";
 import { configureNotifications, openFromNotification } from "@/notifications";
 import { SessionProvider, useSession } from "@/session";
 import { colors } from "@/theme";
@@ -26,7 +25,7 @@ import { colors } from "@/theme";
 void SplashScreen.preventAutoHideAsync();
 configureNotifications();
 
-// Thème de navigation : sans lui, les écrans prennent le fond gris clair par défaut et cachent le fond d'éclipse.
+// Thème de navigation : sans lui, les écrans prennent le fond gris clair par défaut et cachent le fond.
 const navigationTheme = {
   ...DarkTheme,
   colors: {
@@ -47,12 +46,14 @@ function Gate() {
     Manrope_600SemiBold,
     Manrope_700Bold,
     CormorantGaramond_500Medium,
+    CormorantGaramond_500Medium_Italic,
     CormorantGaramond_600SemiBold,
   });
   const done = ready && fontsLoaded;
-  // L'accueil montre l'éclipse en pleine lumière (comme le site) ; les autres écrans la voilent pour la lisibilité.
+  // L'accueil montre le fond en pleine lumière (comme le site) ; les autres écrans le voilent un peu pour la lisibilité.
   const home = usePathname() === "/";
-  const veil = home ? 0 : 0.5;
+  // Taille explicite : l'image (1290 × 2809 px) se poserait sinon à sa taille propre au lieu de couvrir l'écran.
+  const screen = useWindowDimensions();
   useEffect(() => {
     if (done) void SplashScreen.hideAsync();
   }, [done]);
@@ -67,15 +68,22 @@ function Gate() {
   return (
     <ThemeProvider value={navigationTheme}>
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
-      {/* Fond du côté client du site (lot 18) : l'éclipse animée sur l'accueil, une image sans mouvement ailleurs, voilée pour la lisibilité. */}
-      <EclipseBackground still={!home} opacity={home ? homeFade.opacity : 1} lift={home ? homeFade.lift : undefined} zoom={home ? homeFade.zoom : undefined} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,13,29,${veil})` }]} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }}>
+      {/* Fond du côté client du site (lot 30, D-127) : l'image fixe vert et or, sans aucun mouvement, voilée hors accueil. */}
+      <Image
+        source={require("../assets/fond.webp")}
+        resizeMode="cover"
+        style={{ position: "absolute", top: 0, left: 0, width: screen.width, height: screen.height }}
+        accessibilityElementsHidden
+      />
+      {home ? null : <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.veil }]} />}
+      {/* Lot 30 : plus de glissement entre écrans (il buguait sur certains iPhone) ; les fenêtres (connexion, mot de passe,
+          offre d'attente) gardent leur présentation iPhone, qui monte du bas et se ferme en glissant (choix de Florent). */}
+      <Stack screenOptions={{ headerShown: false, animation: "none", contentStyle: { backgroundColor: "transparent" } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="reserver" />
-        <Stack.Screen name="connexion" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.ink } }} />
-        <Stack.Screen name="mot-de-passe" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.ink } }} />
-        <Stack.Screen name="attente/[id]" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.ink } }} />
+        <Stack.Screen name="connexion" options={{ presentation: "modal", animation: "default", contentStyle: { backgroundColor: colors.ink } }} />
+        <Stack.Screen name="mot-de-passe" options={{ presentation: "modal", animation: "default", contentStyle: { backgroundColor: colors.ink } }} />
+        <Stack.Screen name="attente/[id]" options={{ presentation: "modal", animation: "default", contentStyle: { backgroundColor: colors.ink } }} />
       </Stack>
     </View>
     </ThemeProvider>

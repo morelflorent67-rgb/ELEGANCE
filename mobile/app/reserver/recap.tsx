@@ -86,7 +86,6 @@ export default function RecapStep() {
 
   return (
     <Screen
-      sweep
       footer={
         customer ? (
           lost ? (

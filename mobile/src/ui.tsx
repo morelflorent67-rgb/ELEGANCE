@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { type ReactNode } from "react";
+import { type ReactNode, useContext, useId } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -14,13 +14,55 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
-import { Sweep } from "@/sweep";
-import { colors, fonts, spacing } from "@/theme";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import { InTabs, TAB_BAR_GAP, TAB_BAR_HEIGHT } from "@/tab-bar";
+import { colors, fonts, goldGrad, spacing } from "@/theme";
 
-// Éléments communs de l'app, repris de ceux du site (src/components/client/ui.tsx) : formes carrées, filets de 1 px,
-// capitales espacées pour les étiquettes et les boutons, une seule action ivoire par écran, Cormorant Garamond pour
-// les titres et les chiffres, Manrope pour le texte.
+// Éléments communs de l'app, repris de ceux du site (src/components/client/ui.tsx), direction vert et or (lot 30,
+// D-127) : bouton principal en dégradé or, cartes au liseré or et reflets lumineux, filets de 1 px, capitales espacées
+// pour les étiquettes et les boutons, Cormorant Garamond (italique pour les titres) et Manrope pour le texte.
+
+/** Dégradé or vertical qui remplit son parent (bouton principal), coins arrondis à `radius`. */
+function GoldFill({ radius }: { radius: number }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={goldGrad[0]} />
+          <Stop offset="0.5" stopColor={goldGrad[1]} />
+          <Stop offset="1" stopColor={goldGrad[2]} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" rx={radius} ry={radius} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/** Trait horizontal en dégradé (reflet d'une carte, règle sous un titre). */
+function GradientLine({ from, to, mid, style }: { from: number; to: number; mid?: number; style: StyleProp<ViewStyle> }) {
+  const id = useId().replace(/:/g, "");
+  const color = mid === undefined ? colors.accent : colors.accentShine;
+  return (
+    <View pointerEvents="none" style={style}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={color} stopOpacity={from} />
+            <Stop offset="0.5" stopColor={color} stopOpacity={mid ?? (from + to) / 2} />
+            <Stop offset="1" stopColor={color} stopOpacity={to} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/** Reflet lumineux d'un bord de carte : un trait d'or clair qui s'éteint aux deux bouts. */
+function Glint({ style }: { style: StyleProp<ViewStyle> }) {
+  return <GradientLine from={0} mid={1} to={0} style={[{ position: "absolute", height: 1.5 }, style]} />;
+}
 
 /** Chiffres alignés, comme sur le site (Cormorant Garamond a des chiffres anciens par défaut). */
 const LINING: TextStyle["fontVariant"] = ["lining-nums", "tabular-nums"];
@@ -32,22 +74,21 @@ export function Screen({
   padTop = true,
   gap = spacing.lg,
   scrollY,
-  sweep,
 }: {
   children: ReactNode;
   /** Barre d'action fixée en bas (Continuer, Confirmer…). */
   footer?: ReactNode;
   padTop?: boolean;
   gap?: number;
-  /** Position de défilement partagée (fondu du fond sur l'accueil). */
+  /** Position de défilement partagée (blocs de l'accueil qui s'animent à leur entrée à l'écran). */
   scrollY?: Animated.Value;
-  /** Ligne de lumière qui balaie l'écran à l'arrivée (étapes de la réservation). */
-  sweep?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  // Dans les onglets, la barre flottante couvre le bas : le contenu s'arrête au-dessus d'elle.
+  const tabs = useContext(InTabs);
+  const bottom = tabs ? TAB_BAR_HEIGHT + Math.max(insets.bottom - 8, TAB_BAR_GAP) + spacing.lg : spacing.xxl;
   return (
     <View style={styles.screen}>
-      {sweep ? <Sweep /> : null}
       <Animated.ScrollView
         scrollEventThrottle={16}
         onScroll={
@@ -56,7 +97,7 @@ export function Screen({
         contentContainerStyle={{
           paddingTop: padTop ? insets.top + spacing.lg : spacing.lg,
           paddingHorizontal: spacing.xl,
-          paddingBottom: spacing.xxl,
+          paddingBottom: bottom,
           gap,
         }}
         keyboardShouldPersistTaps="handled"
@@ -75,19 +116,49 @@ export function Screen({
 const tight = (children: ReactNode) =>
   typeof children === "string" ? children.replace(/ ([?!:;])/g, " $1") : children;
 
-export function Title({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
-  return (
+/** Titre de page : Cormorant italique, petite règle or dessous (`rule={false}` pour l'enlever). */
+export function Title({
+  children,
+  style,
+  rule = true,
+}: {
+  children: ReactNode;
+  style?: StyleProp<TextStyle>;
+  rule?: boolean;
+}) {
+  const text = (
     <Text accessibilityRole="header" style={[styles.title, style]}>
       {tight(children)}
     </Text>
   );
+  if (!rule) return text;
+  return (
+    <View>
+      {text}
+      <GradientLine from={1} to={0} style={{ width: 64, height: 1, marginTop: 14 }} />
+    </View>
+  );
 }
 
-/** Titre de section (« Horaires », « Accès ») : Cormorant, grand. */
-export function Heading({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
+/**
+ * Titre de section (« Horaires », « Accès ») : Cormorant, grand. `accent` : fin du titre en or italique
+ * (« Déjà » + accent « venus ») ; `gold` : tout le titre en or italique (« Mes informations »).
+ */
+export function Heading({
+  children,
+  style,
+  accent,
+  gold,
+}: {
+  children: ReactNode;
+  style?: StyleProp<TextStyle>;
+  accent?: string;
+  gold?: boolean;
+}) {
   return (
-    <Text accessibilityRole="header" style={[styles.heading, style]}>
+    <Text accessibilityRole="header" style={[styles.heading, gold && styles.goldText, style]}>
       {children}
+      {accent ? <Text style={styles.goldText}>{` ${accent}`}</Text> : null}
     </Text>
   );
 }
@@ -105,7 +176,7 @@ export function LabelCaps({ children, style }: { children: ReactNode; style?: St
   return <Text style={[styles.labelCaps, style]}>{children}</Text>;
 }
 
-/** Le repère rond bleu devant une étiquette (D-97 : la forme ronde est gardée). */
+/** Le repère rond or devant une étiquette (D-97 : la forme ronde est gardée). */
 export function Mark({ size = 9 }: { size?: number }) {
   return (
     <View
@@ -115,7 +186,7 @@ export function Mark({ size = 9 }: { size?: number }) {
   );
 }
 
-/** Étiquette de section : repère bleu + capitales espacées, et une note à droite si besoin. */
+/** Étiquette de section : repère or + capitales espacées, et une note à droite si besoin. */
 export function Eyebrow({ children, aside }: { children: ReactNode; aside?: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -143,7 +214,7 @@ export function Rule({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: "rgba(239,233,221,0.22)" }, style]} />;
 }
 
-/** Bloc encadré d'un filet ; `accent` : liseré bleu et voile léger (carte de fidélité, offre). */
+/** Carte : vert sombre translucide, liseré or, reflets en haut et en bas ; `accent` : reflets plus longs (fidélité, offre). */
 export function Card({
   children,
   style,
@@ -153,12 +224,18 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   accent?: boolean;
 }) {
-  return <View style={[styles.card, accent && styles.cardAccent, style]}>{children}</View>;
+  return (
+    <View style={[styles.card, accent && styles.cardAccent, style]}>
+      <Glint style={{ top: -1, left: "12%", width: accent ? "60%" : "46%" }} />
+      <Glint style={{ bottom: -1, right: "10%", width: accent ? "48%" : "34%" }} />
+      {children}
+    </View>
+  );
 }
 
 type ButtonKind = "primary" | "secondary" | "danger";
 
-/** Boutons carrés en capitales espacées : ivoire (principal), au filet (secondaire), brique (suppression). */
+/** Boutons en capitales espacées : dégradé or (principal), au filet or (secondaire), brique (suppression). */
 export function Button({
   label,
   onPress,
@@ -198,8 +275,9 @@ export function Button({
         pressed && { opacity: 0.8 },
       ]}
     >
+      {kind === "primary" ? <GoldFill radius={10} /> : null}
       {loading ? (
-        <ActivityIndicator color={kind === "primary" ? colors.ink : colors.ivory} />
+        <ActivityIndicator color={kind === "primary" ? "#0b0a09" : colors.ivory} />
       ) : (
         <Text
           style={[
@@ -274,7 +352,8 @@ export function Check({ checked }: { checked: boolean }) {
         width: 22,
         height: 22,
         borderWidth: 1,
-        borderColor: checked ? colors.ivory : "rgba(239,233,221,0.35)",
+        borderRadius: 3,
+        borderColor: checked ? colors.accent : "rgba(196,170,103,0.7)",
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -355,11 +434,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     gap: spacing.sm,
-    backgroundColor: "rgba(0,13,29,0.94)",
+    backgroundColor: colors.bar,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: "rgba(239,233,221,0.22)",
   },
-  title: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, color: colors.ivory, fontVariant: LINING },
+  title: { fontFamily: fonts.displayItalic, fontSize: 42, lineHeight: 46, color: colors.ivory, fontVariant: LINING },
   heading: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, color: colors.ivory, fontVariant: LINING },
   body: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.ivory, fontVariant: TABULAR },
   muted: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 20, color: colors.stone, fontVariant: TABULAR },
@@ -379,22 +458,35 @@ const styles = StyleSheet.create({
   },
   card: {
     borderWidth: 1,
-    borderColor: "rgba(239,233,221,0.14)",
+    borderColor: "rgba(196,170,103,0.8)",
+    borderRadius: 16,
+    backgroundColor: colors.card,
     paddingVertical: 16,
     paddingHorizontal: 18,
     gap: 8,
+    shadowColor: "#000",
+    shadowOpacity: 0.35,
+    shadowRadius: 15,
+    shadowOffset: { width: 0, height: 10 },
   },
-  cardAccent: { borderColor: "rgba(61,139,255,0.35)", backgroundColor: "rgba(61,139,255,0.05)" },
-  button: { alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
-  buttonPrimary: { height: 58, backgroundColor: colors.ivory },
-  buttonSecondary: { height: 52, borderWidth: 1, borderColor: "rgba(239,233,221,0.32)" },
+  cardAccent: { borderColor: colors.goldEdge },
+  goldText: { fontFamily: fonts.displayItalic, color: colors.accent },
+  button: { alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, borderRadius: 10 },
+  buttonPrimary: {
+    height: 58,
+    shadowColor: colors.accent,
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  buttonSecondary: { height: 52, borderWidth: 1, borderColor: colors.goldEdge, backgroundColor: "rgba(1,24,15,0.55)" },
   buttonDanger: { height: 52, borderWidth: 1, borderColor: "rgba(217,116,95,0.6)" },
   labelPrimary: {
-    fontFamily: fonts.sansSemi,
+    fontFamily: fonts.sansBold,
     fontSize: 12,
     letterSpacing: 3.1,
     textTransform: "uppercase",
-    color: colors.ink,
+    color: "#0b0a09",
   },
   labelSecondary: {
     fontFamily: fonts.sansSemi,
@@ -407,7 +499,7 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(239,233,221,0.22)",
+    borderBottomColor: "rgba(227,178,92,0.45)",
     fontFamily: fonts.sans,
     fontSize: 16,
     color: colors.ivory,
@@ -417,7 +509,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     minWidth: 76,
     borderWidth: 1,
-    borderColor: "rgba(239,233,221,0.24)",
+    borderColor: "rgba(227,178,92,0.6)",
+    borderRadius: 8,
     paddingHorizontal: spacing.lg,
     justifyContent: "center",
     alignItems: "center",

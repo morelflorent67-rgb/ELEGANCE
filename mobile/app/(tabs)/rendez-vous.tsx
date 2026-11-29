@@ -142,7 +142,7 @@ function Appointments() {
               </>
             ) : null}
 
-            {data.past.length > 0 ? <Heading>Déjà venus</Heading> : null}
+            {data.past.length > 0 ? <Heading accent="venus">Déjà</Heading> : null}
             {data.past.map((p) => (
               <Card key={p.id}>
                 <Body>{p.whenLabel}</Body>

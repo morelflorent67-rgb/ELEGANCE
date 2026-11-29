@@ -116,7 +116,7 @@ function Account({ customer }: { customer: Customer }) {
     <Screen>
       <Title>Mon compte</Title>
 
-      <Heading>Mes informations</Heading>
+      <Heading gold>Mes informations</Heading>
       <Field label="Prénom" value={form.firstName} onChangeText={set("firstName")} error={fields.firstName} />
       <Field label="Nom" value={form.lastName} onChangeText={set("lastName")} error={fields.lastName} />
       <Field {...PHONE_FIELD} value={form.phone} onChangeText={set("phone")} error={fields.phone} keyboardType="phone-pad" />

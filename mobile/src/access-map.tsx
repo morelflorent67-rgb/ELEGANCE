@@ -100,7 +100,7 @@ export function AccessMap({ city, road }: { city: string; road: string }) {
     <View
       ref={frame}
       onLayout={onLayout}
-      style={{ height: FRAME_HEIGHT, overflow: "hidden", backgroundColor: "#00101f" }}
+      style={{ height: FRAME_HEIGHT, overflow: "hidden", backgroundColor: "#011a10" }}
       accessible
       accessibilityLabel={`Plan d'accès : le salon est sur la route de Bischwiller, à ${city}.`}
     >
@@ -147,7 +147,7 @@ export function AccessMap({ city, road }: { city: string; road: string }) {
                     // Lueur du trajet principal (le site utilise un drop-shadow).
                     <AnimatedPath
                       d={route.d}
-                      stroke="rgba(61,139,255,0.35)"
+                      stroke="rgba(227,178,92,0.35)"
                       strokeWidth={px(7)}
                       strokeLinecap="round"
                       {...draw(route.d, start, 1.6, EASE_TRACE)}
@@ -155,7 +155,7 @@ export function AccessMap({ city, road }: { city: string; road: string }) {
                   ) : null}
                   <AnimatedPath
                     d={route.d}
-                    stroke={route.main ? colors.accent : "rgba(61,139,255,0.6)"}
+                    stroke={route.main ? colors.accent : "rgba(227,178,92,0.6)"}
                     strokeWidth={px(route.main ? 2 : 1.4)}
                     strokeLinecap="round"
                     {...draw(route.d, start, 1.6, EASE_TRACE)}
@@ -180,9 +180,9 @@ export function AccessMap({ city, road }: { city: string; road: string }) {
             <Svg width={150} height={150}>
               <Defs>
                 <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0" stopColor="#3d8bff" stopOpacity={0.5} />
-                  <Stop offset="0.4" stopColor="#3d8bff" stopOpacity={0.16} />
-                  <Stop offset="0.7" stopColor="#3d8bff" stopOpacity={0} />
+                  <Stop offset="0" stopColor="#e3b25c" stopOpacity={0.5} />
+                  <Stop offset="0.4" stopColor="#e3b25c" stopOpacity={0.16} />
+                  <Stop offset="0.7" stopColor="#e3b25c" stopOpacity={0} />
                 </RadialGradient>
               </Defs>
               <Circle cx={75} cy={75} r={75} fill="url(#halo)" />
