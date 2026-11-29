@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { type ReactNode, useContext, useId } from "react";
+import { type ReactNode, useContext, useId, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
@@ -22,20 +23,38 @@ import { colors, fonts, goldGrad, spacing } from "@/theme";
 // D-127) : bouton principal en dégradé or, cartes au liseré or et reflets lumineux, filets de 1 px, capitales espacées
 // pour les étiquettes et les boutons, Cormorant Garamond (italique pour les titres) et Manrope pour le texte.
 
+/**
+ * Taille mesurée d'un calque : sur iPhone, un dessin SVG en pourcentages ne remplit pas toujours son parent (le bouton
+ * Réserver paraissait plus petit que Contacter dans TestFlight), alors on le dessine aux dimensions exactes.
+ */
+function useBox() {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setBox((b) => (b.w === width && b.h === height ? b : { w: width, h: height }));
+  };
+  return { box, onLayout };
+}
+
 /** Dégradé or vertical qui remplit son parent (bouton principal), coins arrondis à `radius`. */
 function GoldFill({ radius }: { radius: number }) {
   const id = useId().replace(/:/g, "");
+  const { box, onLayout } = useBox();
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={goldGrad[0]} />
-          <Stop offset="0.5" stopColor={goldGrad[1]} />
-          <Stop offset="1" stopColor={goldGrad[2]} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" rx={radius} ry={radius} fill={`url(#${id})`} />
-    </Svg>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={onLayout}>
+      {box.w > 0 ? (
+        <Svg width={box.w} height={box.h}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={goldGrad[0]} />
+              <Stop offset="0.5" stopColor={goldGrad[1]} />
+              <Stop offset="1" stopColor={goldGrad[2]} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={box.w} height={box.h} rx={radius} ry={radius} fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
+    </View>
   );
 }
 
@@ -43,18 +62,21 @@ function GoldFill({ radius }: { radius: number }) {
 function GradientLine({ from, to, mid, style }: { from: number; to: number; mid?: number; style: StyleProp<ViewStyle> }) {
   const id = useId().replace(/:/g, "");
   const color = mid === undefined ? colors.accent : colors.accentShine;
+  const { box, onLayout } = useBox();
   return (
-    <View pointerEvents="none" style={style}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={color} stopOpacity={from} />
-            <Stop offset="0.5" stopColor={color} stopOpacity={mid ?? (from + to) / 2} />
-            <Stop offset="1" stopColor={color} stopOpacity={to} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
+    <View pointerEvents="none" style={style} onLayout={onLayout}>
+      {box.w > 0 ? (
+        <Svg width={box.w} height={box.h}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor={color} stopOpacity={from} />
+              <Stop offset="0.5" stopColor={color} stopOpacity={mid ?? (from + to) / 2} />
+              <Stop offset="1" stopColor={color} stopOpacity={to} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={box.w} height={box.h} fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
     </View>
   );
 }

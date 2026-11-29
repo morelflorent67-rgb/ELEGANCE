@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import type { Tabs } from "expo-router";
 import { createContext, type ComponentProps } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { colors, fonts } from "@/theme";
@@ -73,6 +73,8 @@ export function TabIcon({ name, color }: { name: TabIconName; color: string }) {
 
 export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  // Tailles en points (pas en pourcentages : un dessin SVG en pourcentages ne remplit pas toujours sa place sur iPhone).
+  const glintW = (useWindowDimensions().width - 24) * 0.6;
   return (
     <View
       pointerEvents="box-none"
@@ -80,22 +82,18 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
     >
       <View style={styles.bar}>
         {/* Reflet or du bord haut. */}
-        <Svg
-          pointerEvents="none"
-          style={styles.glint}
-          width="100%"
-          height="100%"
-          preserveAspectRatio="none"
-        >
-          <Defs>
-            <LinearGradient id="tab-glint" x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor={colors.accentShine} stopOpacity={0} />
-              <Stop offset="0.5" stopColor={colors.accentShine} stopOpacity={0.9} />
-              <Stop offset="1" stopColor={colors.accentShine} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#tab-glint)" />
-        </Svg>
+        <View pointerEvents="none" style={[styles.glint, { left: glintW / 3, width: glintW }]}>
+          <Svg width={glintW} height={1}>
+            <Defs>
+              <LinearGradient id="tab-glint" x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor={colors.accentShine} stopOpacity={0} />
+                <Stop offset="0.5" stopColor={colors.accentShine} stopOpacity={0.9} />
+                <Stop offset="1" stopColor={colors.accentShine} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect x={0} y={0} width={glintW} height={1} fill="url(#tab-glint)" />
+          </Svg>
+        </View>
         {state.routes.map((route, index) => {
           const selected = state.index === index;
           const label = descriptors[route.key].options.title ?? route.name;
@@ -142,7 +140,7 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
   },
-  glint: { position: "absolute", top: -1, left: "20%", width: "60%", height: 1 },
+  glint: { position: "absolute", top: -1, height: 1 },
   item: { flex: 1, alignItems: "center", justifyContent: "center", gap: 5, paddingTop: 4 },
   label: {
     fontFamily: fonts.sansMedium,
