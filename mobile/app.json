@@ -3,11 +3,11 @@
     "name": "Elegance Strasbourg",
     "slug": "elegance-strasbourg",
     "scheme": "elegance",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#000d1d",
+    "backgroundColor": "#012317",
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "fr.elegancestrasbourg.app",
@@ -67,7 +67,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000d1d"
+          "backgroundColor": "#012317"
         }
       ]
     ],
