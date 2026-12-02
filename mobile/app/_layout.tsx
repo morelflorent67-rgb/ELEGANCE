@@ -59,7 +59,7 @@ function Gate() {
   }, [done]);
   // Toucher une notification ouvre l'offre ou les rendez-vous : à chaud (app ouverte) et à froid (app fermée).
   useEffect(() => {
-    if (!done || Platform.OS !== "ios") return;
+    if (!done || Platform.OS === "web") return;
     void Notifications.getLastNotificationResponseAsync().then(openFromNotification).catch(() => {});
     const subscription = Notifications.addNotificationResponseReceivedListener(openFromNotification);
     return () => subscription.remove();

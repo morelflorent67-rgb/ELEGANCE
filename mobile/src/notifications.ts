@@ -3,16 +3,18 @@ import { router } from "expo-router";
 import { Platform } from "react-native";
 import type { ApiClient } from "@/api/client";
 
-// Notifications (lot 27, R-102, D-124). Le serveur décide de tout (quoi, quand) et écrit le texte ; l'app ne fait que
-// demander l'autorisation, donner à l'iPhone sa clé à Apple (jeton APNs) au serveur, et ouvrir le bon écran au toucher.
-// Elles accompagnent les emails, ne les remplacent pas.
+// Notifications (lot 27, R-102, D-124 ; Android au lot 32, D-130). Le serveur décide de tout (quoi, quand) et écrit le
+// texte ; l'app ne fait que demander l'autorisation, donner au serveur le jeton du téléphone (APNs sur iPhone, FCM sur
+// Android), et ouvrir le bon écran au toucher. Elles accompagnent les emails, ne les remplacent pas.
 
 /** Ce que le serveur met dans `data` de la notification (src/modules/push/transport.ts du site). */
 export type PushData = { kind: "offer"; offerId: string } | { kind: "appointment"; appointmentId: string };
 
+const supported = () => Platform.OS === "ios" || Platform.OS === "android";
+
 /** Premier plan : la notification s'affiche aussi quand l'app est ouverte (une place gardée 15 minutes ne doit pas passer inaperçue). */
 export function configureNotifications(): void {
-  if (Platform.OS !== "ios") return;
+  if (!supported()) return;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -21,6 +23,13 @@ export function configureNotifications(): void {
       shouldSetBadge: false,
     }),
   });
+  // Android : le canal « default » que vise le serveur (src/modules/push/fcm.ts), en importance haute (bannière et son).
+  if (Platform.OS === "android") {
+    void Notifications.setNotificationChannelAsync("default", {
+      name: "Rendez-vous",
+      importance: Notifications.AndroidImportance.HIGH,
+    }).catch(() => {});
+  }
 }
 
 /** Écran à ouvrir pour une notification : l'offre de place libérée, ou la liste des rendez-vous. */
@@ -43,18 +52,18 @@ export function openFromNotification(response: Notifications.NotificationRespons
 export type Permission = "granted" | "denied" | "undetermined" | "unsupported";
 
 export async function notificationPermission(): Promise<Permission> {
-  if (Platform.OS !== "ios") return "unsupported";
+  if (!supported()) return "unsupported";
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return "granted";
   return current.canAskAgain ? "undetermined" : "denied";
 }
 
-/** Rattache l'iPhone au compte (si l'autorisation est déjà donnée) : à chaque connexion. Silencieux en cas d'échec. */
+/** Rattache le téléphone au compte (si l'autorisation est déjà donnée) : à chaque connexion. Silencieux en cas d'échec. */
 export async function registerDeviceIfAllowed(api: ApiClient): Promise<void> {
   try {
     if ((await notificationPermission()) !== "granted") return;
     const token = await Notifications.getDevicePushTokenAsync();
-    if (typeof token.data === "string") await api.post("/push-device", { token: token.data });
+    if (typeof token.data === "string") await api.post("/push-device", { token: token.data, platform: Platform.OS });
   } catch {
     // Pas de jeton (simulateur, Expo Go, pas de réseau) : l'app fonctionne sans notification.
   }
@@ -62,7 +71,7 @@ export async function registerDeviceIfAllowed(api: ApiClient): Promise<void> {
 
 /** Demande l'autorisation (une seule fois, après la première réservation), puis enregistre l'appareil. Renvoie l'état final. */
 export async function askAndRegister(api: ApiClient): Promise<Permission> {
-  if (Platform.OS !== "ios") return "unsupported";
+  if (!supported()) return "unsupported";
   const before = await notificationPermission();
   if (before === "undetermined") {
     const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
@@ -74,7 +83,7 @@ export async function askAndRegister(api: ApiClient): Promise<Permission> {
   return "granted";
 }
 
-/** À la déconnexion : l'iPhone n'est plus rattaché au compte (avant de fermer la session). */
+/** À la déconnexion : le téléphone n'est plus rattaché au compte (avant de fermer la session). */
 export async function unregisterDevice(api: ApiClient): Promise<void> {
   try {
     if ((await notificationPermission()) !== "granted") return;

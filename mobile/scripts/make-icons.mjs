@@ -41,6 +41,28 @@ await sharp(`${TRIAL}/fond-portrait.png`).webp({ quality: 85 }).toFile("mobile/a
 // Fonds du site : portrait réduit (colonne de 430 px, écrans hauts), paysage (écrans larges).
 await sharp(`${TRIAL}/fond-portrait.png`).resize({ width: 1080 }).webp({ quality: 85 }).toFile("public/fond/fond-portrait.webp");
 await sharp(`${TRIAL}/fond-paysage.png`).webp({ quality: 85 }).toFile("public/fond/fond-paysage.webp");
+// Android (lot 32) : petite icône des notifications, le E seul en blanc sur transparent (Android n'en garde que la forme).
+const E_WHITE = (size, ratio) => {
+  const width = Math.round(size * ratio);
+  const bar = width / 5;
+  const x = (size - width) / 2;
+  const bars = [0, 2, 4].map((i) => `<rect x="${x}" y="${x + i * bar}" width="${width}" height="${bar}" fill="#ffffff"/>`).join("");
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${bars}</svg>`);
+};
+await sharp(E_WHITE(96, 0.62)).png().toFile("mobile/assets/notification-icon.png");
+// Fiche Google Play : icône 512 × 512 et bannière 1024 × 500 (le fond paysage du site, le logo ivoire au centre).
+mkdirSync("docs/google-play", { recursive: true });
+await ICON().resize(512, 512).removeAlpha().png().toFile("docs/google-play/icone-512.png");
+const logo = await sharp("public/logo/elegance-logo-ivoire.svg", { density: 600 }).resize({ width: 520 }).png().toBuffer();
+await sharp(`${TRIAL}/fond-paysage.png`)
+  .resize(1024, 500, { fit: "cover" })
+  .composite([
+    { input: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500"><rect width="1024" height="500" fill="#012317" fill-opacity="0.45"/></svg>') },
+    { input: logo, gravity: "center" },
+  ])
+  .removeAlpha()
+  .png()
+  .toFile("docs/google-play/banniere-1024x500.png");
 // Icône du site (manifeste, écran d'accueil) : la même que l'app.
 await ICON().resize(512, 512).removeAlpha().png().toFile("public/icone-app.png");
 for (const file of ["mobile/assets/icon.png", "mobile/assets/fond.webp", "public/fond/fond-portrait.webp", "public/fond/fond-paysage.webp", "public/icone-app.png"]) {

@@ -5,7 +5,8 @@ import { cancelAppointment, createAppointment, salonCancelAppointment } from "..
 import { processOutbox, type EmailMessage, type EmailTransport } from "../../src/modules/mail";
 import { apnsBody, apnsJwt, apnsResult } from "../../src/modules/push/apns";
 import { registerDevice, unregisterDevice } from "../../src/modules/push/devices";
-import { createFakePush } from "../../src/modules/push/transport";
+import { createFcmTransport, fcmAssertion, fcmBody, fcmResult } from "../../src/modules/push/fcm";
+import { createFakePush, routePush } from "../../src/modules/push/transport";
 import { joinWaitlist, processWaitlist } from "../../src/modules/waitlist";
 import { COUPE, ENES, NOW, ORHAN, connectTestDb, createCustomer, paris } from "./helpers";
 
@@ -208,6 +209,106 @@ describe("place libérée (R-82, R-102)", () => {
     expect(push.sent).toHaveLength(1);
     expect(push.sent[0].message.title).toBe("Une place s'est libérée");
     expect(push.sent[0].message.data).toEqual({ kind: "offer", offerId: offer.id });
+  });
+});
+
+describe("Android (lot 32, D-130)", () => {
+  const ANDROID = `eY1:APA91bH${"Zz9_-".repeat(30)}`;
+
+  it("garde le jeton FCM tel quel (sensible à la casse) et refuse un jeton iPhone déclaré Android", async () => {
+    expect(await registerDevice(t.db, customerId, ANDROID, "android")).toBe(true);
+    expect(await registerDevice(t.db, customerId, TOKEN_A, "android")).toBe(false);
+    expect(await registerDevice(t.db, customerId, ANDROID, "ios")).toBe(false);
+    expect(await t.sql`select token, platform from push_device`).toEqual([{ token: ANDROID, platform: "android" }]);
+  });
+
+  it("chaque appareil part vers le service de sa plateforme ; une plateforme sans clé ne reçoit rien", async () => {
+    await registerDevice(t.db, customerId, TOKEN_A);
+    await registerDevice(t.db, customerId, ANDROID, "android");
+    await book();
+    const apple = createFakePush();
+    const google = createFakePush();
+    const { transport } = mailer();
+    await processOutbox(t.db, { ...options, transport, push: routePush({ ios: apple, android: google }), now: NOW });
+    expect(apple.sent.map((s) => s.token)).toEqual([TOKEN_A]);
+    expect(google.sent.map((s) => s.token)).toEqual([ANDROID]);
+    expect(google.sent[0].message.title).toBe("Rendez-vous confirmé");
+
+    expect(await routePush({ ios: apple }).send({ token: ANDROID, platform: "android" }, google.sent[0].message)).toBe("failed");
+  });
+
+  it("oublie l'appareil Android que Google ne connaît plus", async () => {
+    await registerDevice(t.db, customerId, ANDROID, "android");
+    await book();
+    await run(NOW, () => "invalid_token");
+    expect(await t.sql`select 1 from push_device`).toHaveLength(0);
+  });
+});
+
+describe("FCM : jeton, corps et réponses de Google", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const message = { title: "T", body: "B", data: { kind: "offer" as const, offerId: "o1" } };
+
+  it("signe un jeton RS256 pour le compte de service, que la clé publique vérifie", () => {
+    const jwt = fcmAssertion({ clientEmail: "envoi@projet.iam.gserviceaccount.com", privateKey: pem.replace(/\n/g, "\\n") }, 1_700_000_000);
+    const [header, claims, signature] = jwt.split(".");
+    expect(JSON.parse(Buffer.from(header, "base64url").toString())).toEqual({ alg: "RS256", typ: "JWT" });
+    expect(JSON.parse(Buffer.from(claims, "base64url").toString())).toEqual({
+      iss: "envoi@projet.iam.gserviceaccount.com",
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: 1_700_000_000,
+      exp: 1_700_003_600,
+    });
+    expect(verify("sha256", Buffer.from(`${header}.${claims}`), publicKey, Buffer.from(signature, "base64url"))).toBe(true);
+  });
+
+  it("le corps ne contient que le texte, ce que l'app ouvre (en chaînes) et le canal de l'app", () => {
+    expect(JSON.parse(fcmBody("jeton", message))).toEqual({
+      message: {
+        token: "jeton",
+        notification: { title: "T", body: "B" },
+        data: { kind: "offer", offerId: "o1" },
+        android: { priority: "high", notification: { channel_id: "default", sound: "default" } },
+      },
+    });
+  });
+
+  it("n'oublie un appareil que si Google dit qu'il n'existe plus", () => {
+    const error = (code: string) => ({ error: { details: [{ "@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError", errorCode: code }] } });
+    expect(fcmResult(200, {})).toBe("sent");
+    expect(fcmResult(404, error("UNREGISTERED"))).toBe("invalid_token");
+    expect(fcmResult(403, error("SENDER_ID_MISMATCH"))).toBe("invalid_token");
+    expect(fcmResult(400, error("INVALID_ARGUMENT"))).toBe("failed");
+    expect(fcmResult(503, error("UNAVAILABLE"))).toBe("failed");
+    expect(fcmResult(500, null)).toBe("failed");
+  });
+
+  it("échange le jeton signé contre un jeton d'accès, le réutilise, et envoie au bon projet", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      if (url.includes("oauth2")) return new Response(JSON.stringify({ access_token: "acces" }), { status: 200 });
+      return new Response(JSON.stringify({ name: "projects/p/messages/1" }), { status: 200 });
+    }) as typeof fetch;
+    const fcm = createFcmTransport({ projectId: "elegance-p", clientEmail: "e@p.iam.gserviceaccount.com", privateKey: pem }, () => NOW, fetcher);
+    expect(await fcm.send({ token: "jeton", platform: "android" }, message)).toBe("sent");
+    expect(await fcm.send({ token: "jeton2", platform: "android" }, message)).toBe("sent");
+    expect(calls.map((c) => c.url)).toEqual([
+      "https://oauth2.googleapis.com/token",
+      "https://fcm.googleapis.com/v1/projects/elegance-p/messages:send",
+      "https://fcm.googleapis.com/v1/projects/elegance-p/messages:send",
+    ]);
+    expect((calls[1].init?.headers as Record<string, string>).authorization).toBe("Bearer acces");
+  });
+
+  it("une panne de réseau ne lève rien : « failed »", async () => {
+    const fetcher = (async () => {
+      throw new Error("réseau");
+    }) as typeof fetch;
+    const fcm = createFcmTransport({ projectId: "p", clientEmail: "e", privateKey: pem }, () => NOW, fetcher);
+    expect(await fcm.send({ token: "jeton", platform: "android" }, message)).toBe("failed");
   });
 });
 

@@ -542,4 +542,19 @@ describe("notifications : appareil de l'iPhone (R-102)", () => {
     expect((await api(jean.header).unregisterPushDevice({ token: TOKEN })).status).toBe(200);
     expect(await t.sql`select 1 from push_device`).toHaveLength(0);
   });
+
+  it("lot 32 : un téléphone Android s'enregistre avec sa plateforme ; sans plateforme, c'est un iPhone", async () => {
+    const jean = await signedUp("jean@mail.fr");
+    const ANDROID = `dXk3:APA91b${"Fq_-".repeat(35)}`;
+    expect((await api(jean.header).registerPushDevice({ token: ANDROID, platform: "android" })).status).toBe(200);
+    expect((await api(jean.header).registerPushDevice({ token: TOKEN })).status).toBe(200);
+    expect((await api(jean.header).registerPushDevice({ token: TOKEN, platform: "windows" })).status).toBe(400);
+    const rows = await t.sql`select token, platform from push_device order by platform`;
+    expect(rows).toEqual([
+      { token: ANDROID, platform: "android" },
+      { token: TOKEN, platform: "ios" },
+    ]);
+    await api(jean.header).unregisterPushDevice({ token: ANDROID });
+    expect(await t.sql`select platform from push_device`).toEqual([{ platform: "ios" }]);
+  });
 });

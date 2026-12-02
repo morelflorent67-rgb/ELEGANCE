@@ -1,0 +1,2 @@
+ALTER TABLE "push_device" ADD COLUMN "platform" text DEFAULT 'ios' NOT NULL;--> statement-breakpoint
+ALTER TABLE "push_device" ADD CONSTRAINT "push_device_platform_check" CHECK ("push_device"."platform" in ('ios', 'android'));

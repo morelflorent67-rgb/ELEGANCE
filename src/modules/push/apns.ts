@@ -63,7 +63,7 @@ export function createApnsTransport(config: ApnsConfig, now: () => Date = () => 
   const origin = config.production ? "https://api.push.apple.com" : "https://api.sandbox.push.apple.com";
 
   return {
-    send(deviceToken, message) {
+    send({ token: deviceToken }, message) {
       return new Promise<PushResult>((resolve) => {
         const client = http2.connect(origin);
         const done = (result: PushResult) => {

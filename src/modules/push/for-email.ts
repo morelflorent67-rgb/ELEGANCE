@@ -138,10 +138,10 @@ export async function pushForEmail(db: Database, email: SentEmail, push: PushTra
     const found = await messageFor(db, email, now);
     if (!found) return 0;
     let sent = 0;
-    for (const token of await devicesOf(db, found.customerId)) {
-      const result = await push.send(token, found.message);
+    for (const device of await devicesOf(db, found.customerId)) {
+      const result = await push.send(device, found.message);
       if (result === "sent") sent++;
-      if (result === "invalid_token") await db.delete(pushDevice).where(eq(pushDevice.token, token));
+      if (result === "invalid_token") await db.delete(pushDevice).where(eq(pushDevice.token, device.token));
     }
     return sent;
   } catch (error) {

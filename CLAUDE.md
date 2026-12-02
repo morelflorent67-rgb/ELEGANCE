@@ -64,6 +64,10 @@
 - L'app est **fidèle au site**, pas inspirée de lui : pour tout écran, relire le composant du site (`src/components/client/`, `src/app/(client)/`) et comparer les captures. Le canevas Claude Design est dépassé. Ne jamais regrouper ou supprimer une étape ou un élément du site sans l'accord de Florent.
 - **L'app n'a aucune règle** : tout vient de `/api/mobile/v1` (section précédente). Un nouveau `DomainErrorCode` du site doit être traduit dans `mobile/src/lib/errors.ts` ou déclaré réservé au salon dans `src/modules/mobile/app-sync.test.ts` (le test du site échoue sinon). `mobile/src/lib/shared/{hours,status}.ts` sont des copies exactes de `src/modules/vitrine/` : modifier l'original, recopier. Le site (tsc, ESLint, Vitest) ignore `mobile/`. Le shell refuse les heredocs avec apostrophes : écrire les fichiers avec l'outil d'écriture.
 
+## Android et Google Play (lot 32, D-130)
+- Même app que l'iPhone (`mobile/`), section `android` de `app.json` ; `mobile/google-services.json` vient de Firebase (projet de FR Services). Notifications : `src/modules/push/fcm.ts` (Firebase Cloud Messaging, sans dépendance), `routePush` choisit Apple ou Google selon `push_device.platform` ; variables `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` dans `deploy/.env`. Tout `Platform.OS === "ios"` de l'app doit penser à Android.
+- Construction : `npx eas-cli build -p android --profile production` (depuis `mobile/`, fichier `.aab`, clé de signature gardée par Expo). Fiche, réponses aux questionnaires et images : `docs/google-play/`.
+
 ## Emails et bilan (lot 7)
 - Rappel (R-61, D-59) : `scheduleReminder` (`src/modules/mail/reminders.ts`) le met en file dans la transaction de la réservation et du déplacement ; le programme d'envoi (`worker.ts`) l'abandonne si le RDV est annulé ou déplacé et le repousse (`Defer`) tant qu'il est « à traiter ».
 - Invitation à un avis (R-64, D-58) : `scheduleReviewInvitations` (`mail/review-invitations.ts`), appelée par le cron avant l'envoi. Un seul bouton vers `salon_settings.review_url` (pas de lien, pas d'invitation) ; désabonnement par `/avis/desinscription` (lien signé, `customer.review_opt_out`).

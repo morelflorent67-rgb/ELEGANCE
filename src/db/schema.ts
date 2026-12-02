@@ -590,7 +590,12 @@ export const pushDevice = pgTable(
     customerId: uuid("customer_id")
       .notNull()
       .references(() => customer.id, { onDelete: "cascade" }),
+    /** Lot 32 : « ios » (jeton APNs, envoyé à Apple) ou « android » (jeton FCM, envoyé à Google). */
+    platform: text("platform").notNull().default("ios"),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
-  (t) => [index("push_device_customer_idx").on(t.customerId)],
+  (t) => [
+    index("push_device_customer_idx").on(t.customerId),
+    check("push_device_platform_check", sql`${t.platform} in ('ios', 'android')`),
+  ],
 );

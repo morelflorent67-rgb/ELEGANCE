@@ -77,7 +77,7 @@ export default function ConfirmationStep() {
       ) : null}
       {alertsAnswer === "granted" ? <Muted>Notifications activées. Les emails continuent en plus.</Muted> : null}
       {alertsAnswer === "denied" ? (
-        <Muted>Notifications non activées. Vous pouvez les autoriser dans les réglages de l&apos;iPhone.</Muted>
+        <Muted>Notifications non activées. Vous pouvez les autoriser dans les réglages du téléphone.</Muted>
       ) : null}
     </Screen>
   );

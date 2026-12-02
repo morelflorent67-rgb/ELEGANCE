@@ -30,7 +30,7 @@ export function CalendarButton({
       location: vitrine?.access.address ?? "",
       notes: `Avec ${staffFirstName}`,
     });
-    setResult(outcome);
+    setResult(outcome === "cancelled" ? null : outcome);
     setBusy(false);
   }
 

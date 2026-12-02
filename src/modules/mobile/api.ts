@@ -220,11 +220,16 @@ export function createMobileApi(env: MobileEnv) {
       }
     },
 
-    /** R-102 : le client a accepté les notifications ; le jeton APNs de l'iPhone est rattaché à son compte. */
+    /**
+     * R-102 : le client a accepté les notifications ; le jeton du téléphone est rattaché à son compte. `platform` (lot 32) :
+     * « ios » (jeton APNs) ou « android » (jeton FCM) ; absent dans les versions iPhone d'avant, donc « ios ».
+     */
     registerPushDevice: (input: unknown) =>
       asCustomer(async (customer) => {
-        const parsed = z.object({ token: z.string() }).safeParse(input);
-        if (!parsed.success || !(await registerDevice(db, customer.id, parsed.data.token))) return INVALID;
+        const parsed = z.object({ token: z.string(), platform: z.enum(["ios", "android"]).optional() }).safeParse(input);
+        if (!parsed.success || !(await registerDevice(db, customer.id, parsed.data.token, parsed.data.platform ?? "ios"))) {
+          return INVALID;
+        }
         return ok();
       }),
 

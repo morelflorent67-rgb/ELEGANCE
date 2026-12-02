@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Animated, Easing, Linking, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Linking, Platform, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 import type { Vitrine } from "@/api/types";
 import { useBooking } from "@/booking";
@@ -277,7 +277,8 @@ function Details({ data }: { data: Vitrine }) {
           ))}
         </View>
         <View style={{ gap: spacing.sm }}>
-          <Button label="Itinéraire" kind="secondary" onPress={() => void Linking.openURL(access.applePlansUrl)} />
+          <Button label="Itinéraire" kind="secondary" onPress={() => void Linking.openURL(Platform.OS === "android" ? access.mapsUrl : access.applePlansUrl)}
+          />
           <Button label="Waze" kind="secondary" onPress={() => void Linking.openURL(access.wazeUrl)} />
           <Button label={`Appeler · ${access.phoneDisplay}`} kind="secondary" onPress={() => void Linking.openURL(access.phoneHref)} />
         </View>

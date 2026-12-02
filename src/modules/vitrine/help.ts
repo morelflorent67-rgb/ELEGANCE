@@ -27,7 +27,7 @@ export function helpSections(rules: SalonRules): HelpSection[] {
     ],
     [
       "Notifications",
-      `L'application peut vous prévenir par notification : rappel de votre rendez-vous, place qui se libère (elle est gardée pour vous ${rules.waitlistHoldMinutes} minutes), rendez-vous modifié ou annulé par le salon. L'autorisation vous est proposée après votre première réservation. Vous pouvez la retirer à tout moment dans les réglages de l'iPhone, rubrique Notifications. Les emails continuent d'être envoyés.`,
+      `L'application (iPhone et Android) peut vous prévenir par notification : confirmation et rappel de votre rendez-vous, place qui se libère (elle est gardée pour vous ${rules.waitlistHoldMinutes} minutes), rendez-vous modifié ou annulé par le salon. L'autorisation vous est proposée après votre première réservation. Vous pouvez la retirer à tout moment dans les réglages du téléphone, rubrique Notifications. Les emails continuent d'être envoyés.`,
     ],
     [
       "Mot de passe oublié",
