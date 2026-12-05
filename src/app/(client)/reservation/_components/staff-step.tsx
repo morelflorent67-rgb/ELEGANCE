@@ -43,7 +43,7 @@ export function StaffStep({
 
   if (failed || !choices) {
     return (
-      <div className="flex flex-col gap-[26px] px-6 pb-9 pt-[26px]">
+      <div className="flex flex-col gap-[26px] px-6 lg:px-10 pb-9 pt-[26px]">
         {title}
         {failed ? (
           <Problem title="Impossible de charger l'équipe">
@@ -72,7 +72,7 @@ export function StaffStep({
   ];
 
   return (
-    <div className="flex flex-col gap-[26px] px-6 pb-9 pt-[26px]">
+    <div className="flex flex-col gap-[26px] px-6 lg:px-10 pb-9 pt-[26px]">
       {title}
       <div
         role="radiogroup"

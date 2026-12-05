@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { AgendaIcon } from "./ui";
 
 /**
@@ -11,7 +11,18 @@ import { AgendaIcon } from "./ui";
  * Sur l'accueil, les liens d'ancre mènent aux sections ; ailleurs, ils reviennent à l'accueil.
  */
 export function DesktopHeader() {
-  const home = usePathname() === "/";
+  return (
+    <Suspense fallback={<HeaderView home={false} />}>
+      <HeaderByPath />
+    </Suspense>
+  );
+}
+
+function HeaderByPath() {
+  return <HeaderView home={usePathname() === "/"} />;
+}
+
+function HeaderView({ home }: { home: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -30,7 +41,13 @@ export function DesktopHeader() {
       <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-12">
         <Link href="/" aria-label="Elegance Strasbourg, accueil" className="flex items-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG, affiché tel quel */}
-          <img src="/logo/elegance-logo-ivoire.svg" alt="" width={150} height={29} className="h-auto w-[150px]" />
+          <img
+            src="/logo/elegance-logo-ivoire.svg"
+            alt=""
+            width={150}
+            height={29}
+            className="h-auto w-[150px]"
+          />
         </Link>
         <nav aria-label="Principale" className="flex items-center gap-10">
           <Link href={home ? "#horaires" : "/#horaires"} className={link}>

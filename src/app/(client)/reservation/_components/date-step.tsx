@@ -123,7 +123,7 @@ export function DateStep({
 
   return (
     <div className="flex flex-col gap-[22px] pb-9 pt-[26px]">
-      <div className="flex flex-col gap-2.5 px-6">
+      <div className="flex flex-col gap-2.5 px-6 lg:px-10">
         <h1 className="overflow-hidden font-display text-[40px] leading-[1.05]">
           <span className="s-tl block">Quand ?</span>
         </h1>
@@ -138,7 +138,7 @@ export function DateStep({
       </div>
 
       {lostHere ? (
-        <div className="px-6">
+        <div className="px-6 lg:px-10">
           <GoldBanner>
             <span className="text-[14px] leading-normal text-ivory">
               {lostHere.reason === "taken"
@@ -167,7 +167,7 @@ export function DateStep({
       ) : null}
 
       {failed ? (
-        <div className="flex flex-col gap-4 px-6">
+        <div className="flex flex-col gap-4 px-6 lg:px-10">
           <Problem title="Impossible de charger les créneaux">
             Réessayez dans un instant, ou appelez le salon.
           </Problem>
@@ -177,13 +177,13 @@ export function DateStep({
           </a>
         </div>
       ) : !days ? (
-        <p role="status" className="px-6 text-[14px] text-stone">
+        <p role="status" className="px-6 lg:px-10 text-[14px] text-stone">
           Chargement des créneaux…
         </p>
       ) : (
         <>
           <div
-            className="s-up flex items-baseline justify-between px-6"
+            className="s-up flex items-baseline justify-between px-6 lg:px-10"
             style={{ animationDelay: "240ms" }}
           >
             <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-ivory-soft">
@@ -196,7 +196,7 @@ export function DateStep({
             className="s-up overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
             style={{ animationDelay: "280ms" }}
           >
-            <div role="listbox" aria-label="Jour" className="relative flex w-max gap-2 px-6 pb-2.5">
+            <div role="listbox" aria-label="Jour" className="relative flex w-max gap-2 px-6 lg:px-10 pb-2.5">
               {days.map((d, i) => {
                 const on = i === dayIndex;
                 const mark = d.state === "closed" ? "fermé" : d.state === "full" ? "complet" : "•";
@@ -240,7 +240,7 @@ export function DateStep({
           </div>
 
           {day ? (
-            <div className={`flex flex-col gap-[18px] px-6 ${cascade % 2 ? "dB" : "dA"}`}>
+            <div className={`flex flex-col gap-[18px] px-6 lg:px-10 ${cascade % 2 ? "dB" : "dA"}`}>
               <div className="flex items-baseline justify-between border-b border-[rgb(239_233_221_/_0.12)] pb-3">
                 <h2 className="font-display text-[24px]">{day.label}</h2>
                 <span className="text-[12px] text-stone-dark">
@@ -291,7 +291,7 @@ export function DateStep({
                   <span className="s-sl text-[10px] font-semibold uppercase tracking-[0.26em] text-stone-dark">
                     {period.label}
                   </span>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-2 lg:grid-cols-6">
                     {period.slots.map((slot, k) => {
                       const on = !slot.lost && slot.iso === selectedIso;
                       return (

@@ -24,7 +24,7 @@ export function LimitScreen({ max, onBack }: { max: number; onBack: () => void }
   }, []);
 
   return (
-    <div className="flex min-h-full flex-col gap-6 px-6 pb-9 pt-[30px]">
+    <div className="flex min-h-full flex-col gap-6 px-6 lg:px-10 pb-9 pt-[30px]">
       <div aria-hidden="true" className="flex gap-2.5">
         {Array.from({ length: max }, (_, i) => (
           <svg
@@ -86,7 +86,7 @@ export function LimitScreen({ max, onBack }: { max: number; onBack: () => void }
 /** R-52 : la réservation en ligne est bloquée par le gérant ; le client appelle le salon. */
 export function BlockedScreen() {
   return (
-    <div className="flex min-h-full flex-col gap-6 px-6 pb-9 pt-[30px]">
+    <div className="flex min-h-full flex-col gap-6 px-6 lg:px-10 pb-9 pt-[30px]">
       <div className="flex flex-col gap-3">
         <h1 className="overflow-hidden font-display text-[40px] leading-[1.06]">
           <span className="s-tl block">Réservation en ligne indisponible</span>

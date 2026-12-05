@@ -19,6 +19,7 @@ import type { BookingState, CustomerProfile } from "@/modules/customers/accounts
 import { confirmBooking, fetchStaffChoices, rescheduleBooking } from "../actions";
 import { DateStep, type PickedSlot } from "./date-step";
 import { IdentityStep } from "./identity-step";
+import { BookingSummary } from "./booking-summary";
 import { BlockedScreen, LimitScreen } from "./limit-screen";
 import { RecapStep } from "./recap-step";
 import { ServiceStep, totals, type TeamNames } from "./service-step";
@@ -336,164 +337,213 @@ export function BookingFlow({
   }
 
   return (
-    <div className="client-flow fixed inset-y-0 left-1/2 z-10 flex w-full max-w-[430px] -translate-x-1/2 flex-col bg-ink/75">
-      <header className="flex h-[60px] shrink-0 items-center justify-between px-2.5">
-        <button
-          type="button"
-          onClick={back}
-          aria-label={screen === firstScreen ? "Quitter la réservation" : "Étape précédente"}
-          className="flex h-11 w-11 items-center justify-center"
-        >
-          <ArrowLeft />
-        </button>
-        <div className="flex flex-col items-center gap-[3px]">
-          <span className="flex items-center gap-[9px] text-[10px] font-semibold uppercase tracking-[0.3em] text-ivory-soft">
-            <Mark size={7} />
-            {editing && typeof screen === "number" ? "Modifier le RDV" : TITLES[screen]}
-          </span>
-          <span className="text-[11px] tabular-nums text-stone-dark">
-            {stepIndex >= 0 ? `Étape ${stepIndex + 1} sur ${steps.length}` : SALON.name}
-          </span>
-        </div>
-        <Link
-          href={exitHref}
-          aria-label="Quitter la réservation"
-          className="flex h-11 w-11 items-center justify-center"
-        >
-          <CloseIcon />
-        </Link>
-      </header>
-      {stepIndex >= 0 ? (
-        <div
-          role="progressbar"
-          aria-label="Avancement de la réservation"
-          aria-valuemin={1}
-          aria-valuemax={steps.length}
-          aria-valuenow={stepIndex + 1}
-          className="flex shrink-0 gap-1.5 px-6 pb-1"
-        >
-          {steps.map((n, i) => (
-            <span
-              key={n}
-              className="relative h-px flex-1 overflow-hidden bg-[rgb(239_233_221_/_0.14)]"
+    <div className="client-flow fixed inset-y-0 left-1/2 z-10 flex w-full max-w-[430px] -translate-x-1/2 flex-col bg-ink/75 lg:inset-x-0 lg:left-0 lg:top-[76px] lg:max-w-none lg:translate-x-0 lg:bg-transparent">
+      <div
+        data-wide
+        className="flex min-h-0 w-full flex-1 flex-col lg:mx-auto lg:max-w-[1080px] lg:flex-row lg:gap-8 lg:pb-10 lg:pt-4"
+      >
+        <div className="flex min-h-0 flex-1 flex-col lg-card lg:overflow-hidden">
+          <header className="flex h-[60px] shrink-0 items-center justify-between px-2.5">
+            <button
+              type="button"
+              onClick={back}
+              aria-label={screen === firstScreen ? "Quitter la réservation" : "Étape précédente"}
+              className="flex h-11 w-11 items-center justify-center"
             >
-              <span
-                className="seg absolute inset-0"
-                style={{
-                  background: i === stepIndex ? "var(--color-gold)" : "#efe9dd",
-                  transform: `scaleX(${i <= stepIndex ? 1 : 0})`,
-                }}
-              />
-            </span>
-          ))}
-        </div>
-      ) : null}
-
-      <div className={`relative min-h-0 flex-1 ${sweep % 2 ? "swB" : "swA"}`}>
-        <main ref={scroller} className="absolute inset-0 overflow-y-auto overflow-x-hidden">
-          {pageNotice && screen === firstScreen ? (
-            <div className="px-6 pt-5">
-              <Note role="status">{pageNotice}</Note>
+              <ArrowLeft />
+            </button>
+            <div className="flex flex-col items-center gap-[3px]">
+              <span className="flex items-center gap-[9px] text-[10px] font-semibold uppercase tracking-[0.3em] text-ivory-soft">
+                <Mark size={7} />
+                {editing && typeof screen === "number" ? "Modifier le RDV" : TITLES[screen]}
+              </span>
+              <span className="text-[11px] tabular-nums text-stone-dark">
+                {stepIndex >= 0 ? `Étape ${stepIndex + 1} sur ${steps.length}` : SALON.name}
+              </span>
+            </div>
+            <Link
+              href={exitHref}
+              aria-label="Quitter la réservation"
+              className="flex h-11 w-11 items-center justify-center"
+            >
+              <CloseIcon />
+            </Link>
+          </header>
+          {stepIndex >= 0 ? (
+            <div
+              role="progressbar"
+              aria-label="Avancement de la réservation"
+              aria-valuemin={1}
+              aria-valuemax={steps.length}
+              aria-valuenow={stepIndex + 1}
+              className="flex shrink-0 gap-1.5 px-6 pb-1 lg:hidden"
+            >
+              {steps.map((n, i) => (
+                <span
+                  key={n}
+                  className="relative h-px flex-1 overflow-hidden bg-[rgb(239_233_221_/_0.14)]"
+                >
+                  <span
+                    className="seg absolute inset-0"
+                    style={{
+                      background: i === stepIndex ? "var(--color-gold)" : "#efe9dd",
+                      transform: `scaleX(${i <= stepIndex ? 1 : 0})`,
+                    }}
+                  />
+                </span>
+              ))}
             </div>
           ) : null}
-          {screen === 1 ? (
-            <ServiceStep
-              catalog={catalog}
-              team={team}
-              selected={serviceIds}
-              onChange={setServiceIds}
-            />
-          ) : null}
-          {screen === 2 ? (
-            <StaffStep
-              choices={choices}
-              failed={choicesFailed}
-              selected={staffId}
-              apprentices={apprentices}
-              onSelect={pickStaff}
-              onPicked={() => goTo(3)}
-            />
-          ) : null}
-          {screen === 3 ? (
-            <DateStep
-              serviceIds={serviceIds}
-              {...(editing
-                ? { appointmentId: editing.id, previousLabel: editing.currentLabel }
-                : {})}
-              staffId={staffId}
-              staffLabel={staffLabel}
-              durationMin={durationMin}
-              selectedIso={slot?.iso ?? null}
-              lost={lost}
-              signedIn={!!customer}
-              onPick={(next) => {
-                setSlot(next);
-                setPickedAt(Date.now());
-                setLost(null);
-              }}
-              onTrySansPreference={() => {
-                setStaffId("any");
-                setSlot(null);
-              }}
-            />
-          ) : null}
-          {screen === 4 ? (
-            <IdentityStep
-              onAuthenticated={(c, b) => {
-                setCustomer(c);
-                setBooking(b);
-                afterSlot(b, true, true);
-              }}
-            />
-          ) : null}
-          {screen === 5 && slot ? (
-            <RecapStep
-              services={services}
-              priceCents={priceCents}
-              durationMin={durationMin}
-              slot={slot}
-              staffLabel={staffLabel}
-              staffRole={apprentices ? "Apprenti" : "Coiffeur"}
-              editing={!!editing}
-              previousLabel={editing?.currentLabel}
-              note={note}
-              onNote={setNote}
-              forName={forName}
-              onForName={setForName}
-              customer={customer}
-              cutoffHours={cutoffHours}
-              changeableOnline={changeableOnline}
-              problem={problem}
-              callSalon={locked}
-              onEdit={(n) => goTo(n)}
-            />
-          ) : null}
-          {screen === "limit" && booking ? (
-            <LimitScreen max={booking.maxUpcoming} onBack={() => goTo(3)} />
-          ) : null}
-          {screen === "blocked" ? <BlockedScreen /> : null}
-        </main>
-      </div>
 
-      {bar ? (
-        <div className="flex shrink-0 flex-col gap-2.5 border-t border-[rgb(239_233_221_/_0.1)] bg-ink px-6 pb-[18px] pt-3">
-          <div aria-live="polite" className="flex min-h-5 items-baseline justify-between gap-3">
-            <span className="text-[12px] tabular-nums text-stone">{bar.left}</span>
-            <span className="font-display text-[22px] leading-none tabular-nums">{bar.right}</span>
+          {stepIndex >= 0 ? (
+            <ol
+              aria-label="Étapes de la réservation"
+              className="hidden shrink-0 gap-6 border-b border-[rgb(239_233_221_/_0.1)] px-10 pb-4 lg:flex"
+            >
+              {steps.map((n, i) => (
+                <li
+                  key={n}
+                  aria-current={i === stepIndex ? "step" : undefined}
+                  className={`flex items-center gap-2.5 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.2em] ${
+                    i === stepIndex
+                      ? "text-gold"
+                      : i < stepIndex
+                        ? "text-ivory-soft"
+                        : "text-stone-dark"
+                  }`}
+                >
+                  <span className="tabular-nums">{i + 1}</span>
+                  {TITLES[n]}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+
+          <div className={`relative min-h-0 flex-1 ${sweep % 2 ? "swB" : "swA"}`}>
+            <main ref={scroller} className="absolute inset-0 overflow-y-auto overflow-x-hidden">
+              {pageNotice && screen === firstScreen ? (
+                <div className="px-6 pt-5">
+                  <Note role="status">{pageNotice}</Note>
+                </div>
+              ) : null}
+              {screen === 1 ? (
+                <ServiceStep
+                  catalog={catalog}
+                  team={team}
+                  selected={serviceIds}
+                  onChange={setServiceIds}
+                />
+              ) : null}
+              {screen === 2 ? (
+                <StaffStep
+                  choices={choices}
+                  failed={choicesFailed}
+                  selected={staffId}
+                  apprentices={apprentices}
+                  onSelect={pickStaff}
+                  onPicked={() => goTo(3)}
+                />
+              ) : null}
+              {screen === 3 ? (
+                <DateStep
+                  serviceIds={serviceIds}
+                  {...(editing
+                    ? { appointmentId: editing.id, previousLabel: editing.currentLabel }
+                    : {})}
+                  staffId={staffId}
+                  staffLabel={staffLabel}
+                  durationMin={durationMin}
+                  selectedIso={slot?.iso ?? null}
+                  lost={lost}
+                  signedIn={!!customer}
+                  onPick={(next) => {
+                    setSlot(next);
+                    setPickedAt(Date.now());
+                    setLost(null);
+                  }}
+                  onTrySansPreference={() => {
+                    setStaffId("any");
+                    setSlot(null);
+                  }}
+                />
+              ) : null}
+              {screen === 4 ? (
+                <IdentityStep
+                  onAuthenticated={(c, b) => {
+                    setCustomer(c);
+                    setBooking(b);
+                    afterSlot(b, true, true);
+                  }}
+                />
+              ) : null}
+              {screen === 5 && slot ? (
+                <RecapStep
+                  services={services}
+                  priceCents={priceCents}
+                  durationMin={durationMin}
+                  slot={slot}
+                  staffLabel={staffLabel}
+                  staffRole={apprentices ? "Apprenti" : "Coiffeur"}
+                  editing={!!editing}
+                  previousLabel={editing?.currentLabel}
+                  note={note}
+                  onNote={setNote}
+                  forName={forName}
+                  onForName={setForName}
+                  customer={customer}
+                  cutoffHours={cutoffHours}
+                  changeableOnline={changeableOnline}
+                  problem={problem}
+                  callSalon={locked}
+                  onEdit={(n) => goTo(n)}
+                />
+              ) : null}
+              {screen === "limit" && booking ? (
+                <LimitScreen max={booking.maxUpcoming} onBack={() => goTo(3)} />
+              ) : null}
+              {screen === "blocked" ? <BlockedScreen /> : null}
+            </main>
           </div>
-          <button type="button" onClick={() => runBar(bar.next)} disabled={!bar.ok} className={cta}>
-            {bar.label}
-            <ArrowRight color="#0b0a09" />
-          </button>
+
+          {bar ? (
+            <div className="flex shrink-0 flex-col gap-2.5 border-t border-[rgb(239_233_221_/_0.1)] bg-ink px-6 pb-[18px] pt-3 lg:flex-row lg:items-center lg:justify-end lg:gap-8 lg:bg-transparent lg:px-10 lg:pb-6 lg:pt-5">
+              <div
+                aria-live="polite"
+                className="flex min-h-5 items-baseline justify-between gap-3 lg:flex-1"
+              >
+                <span className="text-[12px] tabular-nums text-stone">{bar.left}</span>
+                <span className="font-display text-[22px] leading-none tabular-nums">
+                  {bar.right}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => runBar(bar.next)}
+                disabled={!bar.ok}
+                className={`${cta} lg:w-auto lg:px-12`}
+              >
+                {bar.label}
+                <ArrowRight color="#0b0a09" />
+              </button>
+            </div>
+          ) : screen === 5 && locked ? (
+            <div className="shrink-0 border-t border-[rgb(239_233_221_/_0.1)] px-6 pb-[18px] pt-3">
+              <a href={SALON.phoneHref} className={cta}>
+                <PhoneIcon color="#0b0a09" />
+                Appeler le salon
+              </a>
+            </div>
+          ) : null}
         </div>
-      ) : screen === 5 && locked ? (
-        <div className="shrink-0 border-t border-[rgb(239_233_221_/_0.1)] px-6 pb-[18px] pt-3">
-          <a href={SALON.phoneHref} className={cta}>
-            <PhoneIcon color="#0b0a09" />
-            Appeler le salon
-          </a>
-        </div>
-      ) : null}
+        <BookingSummary
+          services={services}
+          priceCents={priceCents}
+          durationMin={durationMin}
+          staffLabel={staffLabel}
+          staffChosen={typeof screen !== "number" || screen > 2 || !!editing}
+          slot={slot}
+        />
+      </div>
     </div>
   );
 }

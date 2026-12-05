@@ -41,7 +41,10 @@ export function HoursLive({ week, closures }: { week: WeekHours; closures: Closu
   const next = closures[0];
 
   return (
-    <InView aria-labelledby="horaires-titre" className="flex flex-col gap-[22px] px-6 py-14 lg:px-10 lg:py-12">
+    <InView
+      aria-labelledby="horaires-titre"
+      className="flex flex-col gap-[22px] px-6 py-14 lg:px-10 lg:py-12"
+    >
       <Eyebrow className="s-up">Horaires</Eyebrow>
       <div className="flex min-h-[124px] flex-col gap-3.5">
         <h2

@@ -31,8 +31,13 @@ export function ReferralShare({ code, points }: { code: string; points: number }
   }
 
   return (
-    <div className="flex flex-col gap-2.5 border-t border-[rgb(239_233_221_/_0.1)] pt-3.5" aria-label="Parrainage">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-stone">Parrainage</span>
+    <div
+      className="flex flex-col gap-2.5 border-t border-[rgb(239_233_221_/_0.1)] pt-3.5"
+      aria-label="Parrainage"
+    >
+      <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-stone">
+        Parrainage
+      </span>
       <p className="text-[14px] leading-normal text-ivory-soft">
         Offrez {points} points à un proche : il les reçoit, vous aussi, dès sa première visite.
       </p>

@@ -11,11 +11,21 @@ export function DesktopFooter() {
       <div className="mx-auto grid max-w-[1200px] grid-cols-3 gap-12 px-12 py-14">
         <div className="flex flex-col gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG, affiché tel quel */}
-          <img src="/logo/elegance-logo-ivoire.svg" alt={SALON.name} width={170} height={32} className="h-auto w-[170px]" />
-          <p className="font-display text-[22px] italic leading-snug text-ivory-soft">{SALON.tagline}</p>
+          <img
+            src="/logo/elegance-logo-ivoire.svg"
+            alt={SALON.name}
+            width={170}
+            height={32}
+            className="h-auto w-[170px]"
+          />
+          <p className="font-display text-[22px] italic leading-snug text-ivory-soft">
+            {SALON.tagline}
+          </p>
         </div>
         <div className="flex flex-col gap-3 text-[14px] leading-relaxed text-ivory-soft">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">Contact</span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold">
+            Contact
+          </span>
           <span>{salonAddressLine}</span>
           <a href={SALON.phoneHref} className="text-ivory no-underline hover:underline">
             {SALON.phoneDisplay}
