@@ -39,7 +39,7 @@ export function BookingSummary({
   return (
     <aside
       aria-label="Votre rendez-vous"
-      className="lg-card sticky top-0 hidden w-[340px] shrink-0 self-start p-7 lg:block"
+      className="lg-card sticky top-0 hidden w-[300px] shrink-0 self-start p-6 xl:w-[340px] xl:p-7 lg:block"
     >
       <h2 className="font-display text-[28px] italic leading-none">Votre rendez-vous</h2>
       <dl className="mt-6 flex flex-col gap-5">

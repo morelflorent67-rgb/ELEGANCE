@@ -340,7 +340,7 @@ export function BookingFlow({
     <div className="client-flow fixed inset-y-0 left-1/2 z-10 flex w-full max-w-[430px] -translate-x-1/2 flex-col bg-ink/75 lg:inset-x-0 lg:left-0 lg:top-[76px] lg:max-w-none lg:translate-x-0 lg:bg-transparent">
       <div
         data-wide
-        className="flex min-h-0 w-full flex-1 flex-col lg:mx-auto lg:max-w-[1080px] lg:flex-row lg:gap-8 lg:pb-10 lg:pt-4"
+        className="flex min-h-0 w-full flex-1 flex-col lg:mx-auto lg:max-w-[1080px] lg:flex-row lg:gap-6 lg:px-8 lg:pb-10 lg:pt-4 xl:gap-8"
       >
         <div className="flex min-h-0 flex-1 flex-col lg-card lg:overflow-hidden">
           <header className="flex h-[60px] shrink-0 items-center justify-between px-2.5">
@@ -398,7 +398,7 @@ export function BookingFlow({
           {stepIndex >= 0 ? (
             <ol
               aria-label="Étapes de la réservation"
-              className="hidden shrink-0 gap-6 border-b border-[rgb(239_233_221_/_0.1)] px-10 pb-4 lg:flex"
+              className="hidden shrink-0 gap-4 border-b border-[rgb(239_233_221_/_0.1)] px-6 pb-4 lg:flex xl:gap-6 xl:px-10"
             >
               {steps.map((n, i) => (
                 <li
