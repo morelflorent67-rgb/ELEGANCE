@@ -32,14 +32,18 @@ function HeaderView({ home }: { home: boolean }) {
   }, []);
 
   const link =
-    "text-[11px] font-medium uppercase tracking-[0.28em] text-ivory-soft no-underline transition-colors hover:text-ivory";
+    "flex min-h-11 items-center text-[11px] font-medium uppercase tracking-[0.28em] text-ivory-soft no-underline transition-colors hover:text-ivory";
   return (
     <header
       data-scrolled={scrolled}
       className="desktop-header fixed inset-x-0 top-0 z-30 hidden h-[76px] lg:block"
     >
       <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-12">
-        <Link href="/" aria-label="Elegance Strasbourg, accueil" className="flex items-center">
+        <Link
+          href="/"
+          aria-label="Elegance Strasbourg, accueil"
+          className="flex min-h-11 items-center"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG, affiché tel quel */}
           <img
             src="/logo/elegance-logo-ivoire.svg"
@@ -58,7 +62,7 @@ function HeaderView({ home }: { home: boolean }) {
           </Link>
         </nav>
         <div className="flex items-center gap-7">
-          <Link href="/compte/rendez-vous" className={`${link} flex items-center gap-3`}>
+          <Link href="/compte/rendez-vous" className={`${link} gap-3`}>
             <AgendaIcon />
             Mes rendez-vous
           </Link>

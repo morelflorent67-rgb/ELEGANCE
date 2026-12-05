@@ -1,5 +1,16 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import { formatDuration, formatPrice } from "@/lib/format";
 import type { PickedSlot } from "./date-step";
+
+const QUERY = "(min-width: 1024px)";
+const subscribeDesktop = (onChange: () => void) => {
+  const list = window.matchMedia(QUERY);
+  list.addEventListener("change", onChange);
+  return () => list.removeEventListener("change", onChange);
+};
+const isDesktop = () => window.matchMedia(QUERY).matches;
 
 /**
  * Récapitulatif « Votre rendez-vous » de la version ordinateur (lot 34, D-134) : il ne fait que montrer ce que
@@ -21,6 +32,9 @@ export function BookingSummary({
   staffChosen: boolean;
   slot: PickedSlot | null;
 }) {
+  // Rendu seulement dès 1024 px : sur téléphone, le récapitulatif n'existe pas dans la page (ni pour les tests).
+  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, () => false);
+  if (!desktop) return null;
   const label = "text-[10px] font-semibold uppercase tracking-[0.24em] text-stone";
   return (
     <aside
@@ -33,16 +47,16 @@ export function BookingSummary({
           <dt className={label}>Prestation</dt>
           <dd>
             {services.length ? (
-              <ul className="flex flex-col gap-1.5 text-[14px] text-ivory">
+              <div className="flex flex-col gap-1.5 text-[14px] text-ivory">
                 {services.map((s) => (
-                  <li key={s.id} className="flex justify-between gap-3">
+                  <div key={s.id} className="flex justify-between gap-3">
                     <span>{s.name}</span>
                     <span className="tabular-nums text-ivory-soft">
                       {formatPrice(s.priceCents)}
                     </span>
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
             ) : (
               <span className="text-[14px] text-stone-dark">À choisir</span>
             )}
