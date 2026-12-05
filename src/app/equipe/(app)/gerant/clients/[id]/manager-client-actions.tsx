@@ -28,6 +28,7 @@ export function ManagerClientActions({
   upcoming,
   hasAccount,
   samePhone,
+  probableIds,
 }: {
   customerId: string;
   name: string;
@@ -38,6 +39,8 @@ export function ManagerClientActions({
   upcoming: number;
   hasAccount: boolean;
   samePhone: SameCustomer[];
+  /** Fiches dont le doublon est probable (D-131). */
+  probableIds: string[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -149,6 +152,9 @@ export function ManagerClientActions({
                   <span className="text-stone">
                     {other.hasAccount ? " · avec compte" : " · sans compte"}
                   </span>
+                  {probableIds.includes(other.id) ? (
+                    <span className="text-amber-300/90"> · doublon probable</span>
+                  ) : null}
                 </span>
                 <button
                   type="button"

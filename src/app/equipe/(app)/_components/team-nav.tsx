@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { logoutStaffAction } from "../../actions";
-import { Logo } from "@/components/ui";
+import { TabletLogo } from "@/components/ui";
 
 const icon = (children: ReactNode) => (
   <svg
@@ -103,7 +103,7 @@ export function TeamNav({ toHandle = 0 }: { toHandle?: number }) {
       className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line-subtle bg-charcoal px-2 py-1 md:w-[88px] md:flex-col md:border-b-0 md:border-r md:px-0 md:overflow-visible md:py-4"
     >
       <span className="hidden md:mb-4 md:block">
-        <Logo width={60} />
+        <TabletLogo size={56} />
       </span>
       {ITEMS.map((item) => {
         const current = item.match(pathname);

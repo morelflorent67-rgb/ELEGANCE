@@ -49,6 +49,12 @@ const NoAccountChip = () => (
   </span>
 );
 
+const NoEmailChip = () => (
+  <span className="border border-dashed border-amber-400/50 px-1.5 py-px text-[10px] uppercase tracking-[0.14em] text-amber-300/80">
+    Pas d’email
+  </span>
+);
+
 const stepTitle = "text-[20px] font-light";
 
 const dateOf = (iso: string) =>
@@ -277,7 +283,8 @@ export function ReserveFlow({
             ) : null}
             {client.hasEmail ? null : (
               <p className="text-[13px] leading-normal text-stone">
-                Pas d’email sur la fiche : le client ne recevra ni confirmation ni rappel.
+                Pas d’email : demandez-le au client pour qu’il retrouve son historique en créant son compte.
+                Sans adresse, il ne recevra ni confirmation ni rappel.
               </p>
             )}
             {!created ? (
@@ -363,6 +370,7 @@ export function ReserveFlow({
                         <span className="flex items-center gap-2 text-[16px]">
                           {hit.name}
                           {hit.hasAccount ? null : <NoAccountChip />}
+                          {hit.hasAccount || hit.hasEmail ? null : <NoEmailChip />}
                         </span>
                         <span className="text-[13px] tabular-nums text-stone">
                           {hit.maskedPhone}

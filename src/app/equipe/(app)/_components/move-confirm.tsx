@@ -17,6 +17,8 @@ export interface PendingMove {
   /** Jour affiché, « AAAA-MM-JJ ». */
   date: string;
   startMinute: number;
+  /** Le nouvel horaire touche la pause (R-105) : la confirmation le rappelle. */
+  inBreak?: boolean;
 }
 
 /**
@@ -78,6 +80,11 @@ export function MoveConfirm({
           <br />à <span className="text-ivory">{move.toTime}</span>
           {sameStaff ? "" : <> avec <span className="text-ivory">{move.toStaffName}</span></>}
         </p>
+        {move.inBreak ? (
+          <p role="note" className="text-[13px] text-amber-300/90">
+            Ce créneau est pendant la pause du salon.
+          </p>
+        ) : null}
         <p className="text-[13px] leading-normal text-stone">
           Appelez d’abord le client. Un email lui confirme le nouveau créneau ; pour un rendez-vous à
           traiter, il attend la confirmation du gérant.

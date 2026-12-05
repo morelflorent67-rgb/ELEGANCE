@@ -52,4 +52,6 @@ export interface Slot {
   startsAt: Date;
   /** Coiffeurs libres à cet horaire, dans l'ordre fourni. */
   staffIds: string[];
+  /** Vrai si le créneau touche la pause (trou entre deux plages d'ouverture) : réservable au salon seulement (R-105). */
+  inBreak: boolean;
 }

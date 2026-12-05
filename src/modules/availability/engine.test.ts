@@ -108,13 +108,11 @@ describe("R-04 : pas de la grille, plafond de 19 h et pause", () => {
     expect(times(day("2026-11-03", {}, snapshot))).toContain("10:15");
   });
 
-  it("un RDV ne chevauche jamais la pause de midi", () => {
-    const salon = times(day("2026-11-03", { audience: "salon", durationMinutes: 45 }));
-    expect(salon).toContain("11:15"); // finit à 12 h pile
-    expect(salon).not.toContain("11:30"); // finirait à 12 h 15
+  it("en ligne, un RDV ne chevauche jamais la pause de midi", () => {
     const online = times(day("2026-11-03", { durationMinutes: 45 }));
     expect(online).toContain("11:00");
     expect(online).not.toContain("11:30");
+    expect(online).not.toContain("12:00");
   });
 
   it("un RDV finit au plus tard à 19 h", () => {
@@ -323,5 +321,52 @@ describe("heures stockées en UTC, calculées à Paris (changements d'heure)", (
 
   it("le dimanche du changement d'heure reste fermé", () => {
     expect(day("2026-10-25", { now: at("2026-10-20", "10:00") })).toEqual([]);
+  });
+});
+
+describe("R-105 : la pause est réservable au salon, jamais en ligne", () => {
+  const check = (time: string, audience: Audience, durationMinutes = 30, snapshot = makeSnapshot(), date = "2026-11-03") =>
+    checkSlot(snapshot, { staffId: ORHAN, startsAt: at(date, time), durationMinutes, audience, now: NOW });
+
+  it("le salon peut réserver dans la pause", () => {
+    expect(check("12:00", "salon")).toEqual({ ok: true });
+    expect(check("12:30", "salon")).toEqual({ ok: true });
+  });
+
+  it("en ligne, la pause reste fermée", () => {
+    expect(check("12:00", "online")).toEqual({ ok: false, reason: "outside_hours" });
+  });
+
+  it("le salon peut réserver à cheval sur la pause", () => {
+    expect(check("11:45", "salon", 45)).toEqual({ ok: true });
+    expect(times(day("2026-11-03", { audience: "salon", durationMinutes: 45 }))).toContain("11:30");
+  });
+
+  it("le salon ne dépasse pas la fermeture ni l'ouverture", () => {
+    expect(check("18:45", "salon", 30)).toEqual({ ok: false, reason: "outside_hours" });
+    expect(check("09:45", "salon", 30)).toEqual({ ok: false, reason: "outside_hours" });
+  });
+
+  it("le salon ne réserve pas un jour fermé ni une fermeture exceptionnelle", () => {
+    expect(check("12:00", "salon", 30, makeSnapshot(), "2026-11-02")).toEqual({ ok: false, reason: "closed" });
+    const closed = makeSnapshot({ closures: [{ startsOn: "2026-11-03", endsOn: "2026-11-03" }] });
+    expect(check("12:00", "salon", 30, closed)).toEqual({ ok: false, reason: "closed" });
+  });
+
+  it("le coiffeur absent ou occupé n'est pas libre dans la pause", () => {
+    const absent = makeSnapshot({ absences: [busy(ORHAN, "2026-11-03", "12:00", "13:00")] });
+    expect(check("12:00", "salon", 30, absent)).toEqual({ ok: false, reason: "busy" });
+    const taken = makeSnapshot({ appointments: [busy(ORHAN, "2026-11-03", "12:00", "12:30")] });
+    expect(check("12:00", "salon", 30, taken)).toEqual({ ok: false, reason: "busy" });
+  });
+
+  it("marque inBreak les créneaux qui touchent la pause", () => {
+    const list = day("2026-11-03", { audience: "salon" });
+    const flag = (t: string) => list.find((s) => clock.format(s.startsAt) === t)?.inBreak;
+    expect(flag("11:30")).toBe(false);
+    expect(flag("11:45")).toBe(true);
+    expect(flag("12:30")).toBe(true);
+    expect(flag("12:45")).toBe(true);
+    expect(flag("13:00")).toBe(false);
   });
 });

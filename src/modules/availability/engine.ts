@@ -30,13 +30,27 @@ export function openRangesOn(snapshot: Snapshot, date: string): { from: number; 
     .sort((a, b) => a.from - b.from);
 }
 
+/**
+ * Plages réservables par ce public. En ligne : les plages d'ouverture telles quelles. Au salon : une seule plage, de la
+ * première ouverture à la dernière fermeture, donc la pause est réservable (R-105). Jour fermé : aucune plage.
+ */
+export function bookableRangesOn(
+  snapshot: Snapshot,
+  date: string,
+  audience: Audience,
+): { from: number; to: number }[] {
+  const ranges = openRangesOn(snapshot, date);
+  if (audience === "online" || ranges.length === 0) return ranges;
+  return [{ from: ranges[0].from, to: Math.max(...ranges.map((r) => r.to)) }];
+}
+
 const overlaps = (busy: BusyInterval, start: Date, end: Date) =>
   busy.startsAt < end && busy.endsAt > start;
 
 /**
  * Un RDV peut-il commencer à `startsAt` pour ce coiffeur ?
  * Vérifie, dans l'ordre : passé, délais en ligne (R-06), jour d'ouverture (R-01, R-03), grille (R-04),
- * plage horaire sans pause ni dépassement de 19 h (R-04, R-05), puis disponibilité du coiffeur (R-21, R-22).
+ * plage horaire (pause fermée en ligne, ouverte au salon : R-105) sans dépassement de 19 h (R-04, R-05), puis disponibilité du coiffeur (R-21, R-22).
  */
 export function checkSlot(
   snapshot: Snapshot,
@@ -65,7 +79,7 @@ export function checkSlot(
 
   const local = DateTime.fromJSDate(startsAt, { zone });
   const date = local.toISODate()!;
-  const ranges = openRangesOn(snapshot, date);
+  const ranges = bookableRangesOn(snapshot, date, audience);
   if (ranges.length === 0) return { ok: false, reason: "closed" };
 
   const step = stepFor(settings, audience);
@@ -111,14 +125,19 @@ export function slotsForDay(
   const step = stepFor(settings, audience);
   const slots: Slot[] = [];
 
-  for (const range of openRangesOn(snapshot, date)) {
+  const open = openRangesOn(snapshot, date);
+  const inBreak = (from: number, to: number) =>
+    open.some((r, i) => i > 0 && from < r.from && to > open[i - 1].to);
+  for (const range of bookableRangesOn(snapshot, date, audience)) {
     const first = Math.ceil(range.from / step) * step;
     for (let minute = first; minute + durationMinutes <= range.to; minute += step) {
       const startsAt = localInstant(date, minute, settings.timezone).toJSDate();
       const free = staffIds.filter(
         (staffId) => checkSlot(snapshot, { staffId, startsAt, durationMinutes, audience, now }).ok,
       );
-      if (free.length > 0) slots.push({ startsAt, staffIds: free });
+      if (free.length > 0) {
+        slots.push({ startsAt, staffIds: free, inBreak: inBreak(minute, minute + durationMinutes) });
+      }
     }
   }
   return slots;

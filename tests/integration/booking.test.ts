@@ -239,6 +239,17 @@ describe("R-01 à R-06 : le créneau est revérifié à la réservation", () => 
     await expectRefused(book({ startsAt: paris(TUESDAY, "19:00") }), "outside_hours");
   });
 
+  it("R-105 : le salon réserve dans la pause, jamais en ligne", async () => {
+    await expectRefused(book({ startsAt: paris(TUESDAY, "12:30") }), "outside_hours");
+    const created = await book({ startsAt: paris(TUESDAY, "12:30"), source: "salon" });
+    const [row] = await t.sql`select starts_at from appointment where id = ${created.id}`;
+    expect(new Date(row.starts_at).getTime()).toBe(paris(TUESDAY, "12:30").getTime());
+    // à cheval sur la pause (grille de 30 min : une coupe & barbe de 11 h 30), jamais après la fermeture ni avant l'ouverture
+    await book({ serviceIds: [COUPE, TAILLAGE_BARBE], startsAt: paris(TUESDAY, "11:30"), staffId: ENES, source: "salon" });
+    await expectRefused(book({ startsAt: paris(TUESDAY, "19:00"), source: "salon" }), "outside_hours");
+    await expectRefused(book({ startsAt: paris(TUESDAY, "09:30"), source: "salon" }), "outside_hours");
+  });
+
   it("R-05 : le dernier départ découle de la durée", async () => {
     await book({ startsAt: paris(TUESDAY, "18:30") }); // 30 min, finit à 19 h
     await expectRefused(

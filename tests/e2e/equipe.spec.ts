@@ -473,7 +473,7 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
     const card = page.getByRole("region", { name: "Client" });
     await expect(card.getByText("Lina Martin")).toBeVisible();
     await expect(card.getByText("Sans compte")).toBeVisible();
-    await expect(card.getByText(/Pas d’email sur la fiche/)).toBeVisible();
+    await expect(card.getByText(/Pas d’email : demandez-le au client/)).toBeVisible();
     await page.getByLabel(/Pour qui \?/).fill("Inès");
 
     await page.getByRole("button", { name: "Choisir Coupe homme", exact: true }).click();
@@ -520,6 +520,54 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
     await expect(page.getByRole("region", { name: "Client" }).getByText("Thomas Durand")).toBeVisible();
     const [{ n }] = await sql`select count(*)::int as n from customer`;
     expect(n).toBe(1);
+  });
+
+  test("R-105 : à la tablette, un créneau de la pause se réserve (étiqueté « Pause »), et il apparaît au planning", async ({
+    page,
+  }) => {
+    tabletOnly(page);
+    const thomas = await addCustomer("Thomas", "Durand", "+33612345678");
+    await loginTablet(page);
+    await page.goto(`/equipe/reserver?client=${thomas.id}`);
+    await page.getByRole("button", { name: "Choisir Coupe homme", exact: true }).click();
+    await page.getByRole("button", { name: "Semaine suivante" }).click();
+    const pause = slotButtons(page).filter({ hasText: "Pause" });
+    await expect(pause.first()).toBeVisible();
+    await pause.first().click();
+    await chooseAuthor(page, "Taha", "Qui réserve ?");
+    await page.getByRole("button", { name: /^Confirmer/ }).click();
+    await expect(page.getByText("Rendez-vous créé par Taha")).toBeVisible();
+    const [row] = await sql`
+      select to_char(starts_at at time zone 'Europe/Paris', 'HH24:MI') as hhmm, source from appointment`;
+    expect(row.source).toBe("salon");
+    expect(row.hhmm >= "11:30" && row.hhmm < "13:00").toBe(true);
+    await page.getByRole("link", { name: "Voir le planning" }).click();
+    await expect(panel(page).getByRole("link", { name: "Thomas Durand" })).toBeVisible();
+  });
+
+  test("D-131 : une fiche importée sans email le dit à l'équipe, et un doublon au même numéro est signalé", async ({
+    page,
+  }) => {
+    tabletOnly(page);
+    const [yanis] = await sql`
+      insert into customer (first_name, last_name, phone, origin, legacy_visits)
+      values ('Yanis', 'Benali', '+33633333333', 'import', 7) returning id`;
+    await addCustomer("Yanis", "Benali", "+33633333333");
+    await loginTablet(page);
+    await page.goto(`/equipe/clients/${yanis.id}`);
+    await expect(
+      page.getByText(/Pas d’email : demandez-le au client pour qu’il retrouve son historique/),
+    ).toBeVisible();
+    await expect(page.locator("[data-duplicate-banner]")).toContainText("Doublon probable : même numéro que Yanis Benali");
+    await page.goto("/equipe/reserver");
+    await expect(async () => {
+      await page.getByLabel("Nom, prénom ou téléphone").fill("");
+      await page.getByLabel("Nom, prénom ou téléphone").fill("benali");
+      await expect(
+        page.getByRole("list", { name: "Clients trouvés" }).getByRole("button"),
+      ).toHaveCount(2, { timeout: 2_000 });
+    }).toPass();
+    await expect(page.getByText("Pas d’email", { exact: true })).toHaveCount(1);
   });
 
   test("D-76 : l'équipe corrige une fiche sans compte (ajoute l'email), signée d'un prénom", async ({

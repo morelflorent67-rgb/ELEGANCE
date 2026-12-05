@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropProblem, sameSpot, snapMinute, type DragColumn } from "./drag-move";
+import { dropProblem, sameSpot, snapMinute, touchesBreak, type DragColumn } from "./drag-move";
 
 // R-95 : glisser-déposer d'un RDV. Ces fonctions annoncent l'endroit où le bloc tombe et s'il est libre ; le serveur
 // décide (les refus du serveur sont testés avec `salonRescheduleAppointment`).
@@ -65,17 +65,21 @@ describe("dropProblem : où le RDV peut tomber", () => {
     expect(ask("enes", 17 * 60 + 30)).toBeNull();
   });
 
-  it("refuse hors des horaires et à cheval sur la pause", () => {
+  it("refuse avant l'ouverture et après la fermeture, accepte la pause (R-105)", () => {
     expect(ask("enes", 9 * 60 + 30)).toBe("closed");
-    expect(ask("enes", 12 * 60)).toBe("closed");
-    expect(ask("enes", 11 * 60 + 45)).toBe("closed");
     expect(ask("enes", 18 * 60 + 45)).toBe("closed");
+    expect(ask("enes", 12 * 60)).toBeNull();
+    expect(ask("enes", 11 * 60 + 45)).toBeNull();
+    expect(touchesBreak(ranges, 12 * 60, 30)).toBe(true);
+    expect(touchesBreak(ranges, 11 * 60 + 45, 30)).toBe(true);
+    expect(touchesBreak(ranges, 11 * 60, 30)).toBe(false);
+    expect(touchesBreak(ranges, 13 * 60, 30)).toBe(false);
     expect(ask("enes", 18 * 60 + 30)).toBeNull();
   });
 
   it("tient compte de la durée du RDV", () => {
     expect(ask("orhan", 14 * 60 + 30, { duration: 60 })).toBe("occupied");
-    expect(ask("enes", 11 * 60 + 30, { duration: 60 })).toBe("closed");
+    expect(ask("enes", 18 * 60 + 30, { duration: 60 })).toBe("closed");
   });
 
   it("refuse le passé sur le jour courant", () => {

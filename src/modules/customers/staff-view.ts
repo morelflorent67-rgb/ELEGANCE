@@ -180,8 +180,18 @@ export interface CustomerFile {
   legacyLastVisit: Date | null;
   /** Autres fiches au même numéro : doublons possibles, que le gérant peut fusionner (D-79). */
   samePhone: SameCustomer[];
+  /**
+   * Doublon probable (D-131) : parmi `samePhone`, les fiches dont l'une des deux au moins n'a pas de compte. Deux
+   * comptes au même numéro (une famille) ne sont pas signalés.
+   */
+  duplicates: SameCustomer[];
   /** Tous les RDV du client, le plus récent d'abord. */
   appointments: AppointmentView[];
+}
+
+/** D-131 : même téléphone et au moins une des deux fiches sans compte. Fonction pure. */
+export function probableDuplicates(hasAccount: boolean, samePhone: SameCustomer[]): SameCustomer[] {
+  return samePhone.filter((other) => !hasAccount || !other.hasAccount);
 }
 
 /** La fiche d'un client pour la tablette, ou null s'il n'existe pas ou a été supprimé. */
@@ -215,6 +225,7 @@ export async function loadCustomerFile(
     legacyVisits: row.legacyVisits,
     legacyLastVisit: legacyVisit(row.legacyLastVisitOn),
     samePhone,
+    duplicates: probableDuplicates(!!row.authUserId, samePhone),
     appointments,
   };
 }

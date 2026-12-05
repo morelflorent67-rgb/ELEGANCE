@@ -307,6 +307,25 @@ describe("R-33 : le salon modifie à tout moment (jour, heure, coiffeur : D-51)"
     expect(await outbox("modification")).toHaveLength(0);
   });
 
+  it("R-105 : le salon peut déplacer un RDV dans la pause, le client non", async () => {
+    const created = await book({ startsAt: paris("2026-11-10", "10:00") });
+    await expectRefused(
+      rescheduleAppointment(
+        t.db,
+        { customerId, appointmentId: created.id, staffId: ORHAN, startsAt: paris("2026-11-10", "12:30") },
+        NOW,
+      ),
+      "outside_hours",
+    );
+    await salonRescheduleAppointment(
+      t.db,
+      { appointmentId: created.id, staffId: ORHAN, startsAt: paris("2026-11-10", "12:30"), authorStaffId: ENES },
+      NOW,
+    );
+    const [row] = await t.sql`select starts_at from appointment where id = ${created.id}`;
+    expect(new Date(row.starts_at).getTime()).toBe(paris("2026-11-10", "12:30").getTime());
+  });
+
   it("n'applique pas les délais de R-06, mais refuse le passé (R-27)", async () => {
     const created = await book();
     const now = paris(TUESDAY, "09:55");
