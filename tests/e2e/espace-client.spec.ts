@@ -178,10 +178,14 @@ test.describe("Reprendre le même RDV", () => {
 
     await expect(slotButtons(page).first()).toBeVisible();
     await slotButtons(page).first().click();
-    await expect(page.getByText("Enes", { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(
+      page.getByText("Enes", { exact: true }).filter({ visible: true }).first(),
+    ).toBeVisible();
     await barButton(page, "Continuer").click();
     // Déjà connecté : directement le récapitulatif.
-    await expect(page.getByText("Coupe & taille de barbe", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText("Coupe & taille de barbe", { exact: true }),
+    ).toBeVisible();
     await barButton(page, /^Confirmer/).click();
     await expect(page.getByRole("heading", { name: "C'est réservé." })).toBeVisible();
 

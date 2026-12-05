@@ -51,12 +51,18 @@ export function LoyaltyCardView({
       style={{ animationDelay: "200ms" }}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-stone">Fidélité</span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-stone">
+          Fidélité
+        </span>
         <span className="text-[13px] tabular-nums text-ivory">
           {Math.min(card.balance, card.threshold)} / {card.threshold} points
         </span>
       </div>
-      <div role="img" aria-label={`${card.balance} points sur ${card.threshold}`} className="flex gap-1">
+      <div
+        role="img"
+        aria-label={`${card.balance} points sur ${card.threshold}`}
+        className="flex gap-1"
+      >
         {card.cells.map((cell, i) => (
           <Cell key={i} fill={cell.fill} />
         ))}
@@ -66,18 +72,25 @@ export function LoyaltyCardView({
           ? "Votre coupe offerte vous attend : dites-le au salon lors de votre prochain passage."
           : `Encore ${visits} passage${visits > 1 ? "s" : ""} avant votre coupe offerte.`}
       </p>
-      {card.referral ? <ReferralShare code={card.referral.code} points={card.referral.points} /> : null}
+      {card.referral ? (
+        <ReferralShare code={card.referral.code} points={card.referral.points} />
+      ) : null}
       {history.length > 0 ? (
         <details className="text-[13px]">
           <summary className="min-h-10 cursor-pointer py-2 text-stone">Historique</summary>
-          <ul className="flex flex-col divide-y divide-[rgb(239_233_221_/_0.1)]" aria-label="Historique des points">
+          <ul
+            className="flex flex-col divide-y divide-[rgb(239_233_221_/_0.1)]"
+            aria-label="Historique des points"
+          >
             {history.map((h) => (
               <li key={h.id} className="flex items-baseline justify-between gap-3 py-2">
                 <span className="flex flex-col">
                   <span>{h.label}</span>
                   <span className="text-[12px] text-stone-dark">{h.dateLabel}</span>
                 </span>
-                <span className="tabular-nums text-ivory">{h.points > 0 ? `+${h.points}` : h.points}</span>
+                <span className="tabular-nums text-ivory">
+                  {h.points > 0 ? `+${h.points}` : h.points}
+                </span>
               </li>
             ))}
           </ul>

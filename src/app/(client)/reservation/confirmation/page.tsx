@@ -64,7 +64,10 @@ async function Confirmation({
 
   // Confirmation dorée (≈ 2 s, maquette « Lot12-Resa-6-Confirmation ») : le seul endroit où l'or brille.
   return (
-    <main className="flex min-h-dvh flex-col items-center gap-7 px-6 pb-9 pt-[34px] text-center">
+    <main
+      data-wide
+      className="flex min-h-dvh flex-col items-center gap-7 px-6 pb-9 pt-[34px] text-center lg-card lg:mx-auto lg:mt-[120px] lg:min-h-0 lg:max-w-[640px] lg:px-14 lg:pb-12 lg:pt-10"
+    >
       <div aria-hidden="true" className="relative h-[200px] w-[220px]">
         <div
           className="c-glow absolute -inset-[30px]"

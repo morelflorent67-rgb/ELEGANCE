@@ -45,7 +45,7 @@ export function ServiceStep({
 
   let row = 0;
   return (
-    <div className="flex flex-col gap-[26px] px-6 pb-9 pt-[26px]">
+    <div className="flex flex-col gap-[26px] px-6 lg:px-10 pb-9 pt-[26px]">
       <div className="flex flex-col gap-2.5">
         <h1 className="overflow-hidden font-display text-[40px] leading-[1.05]">
           <span className="s-tl block">Que souhaitez-vous ?</span>

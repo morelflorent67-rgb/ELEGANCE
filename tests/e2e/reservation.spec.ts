@@ -96,7 +96,7 @@ test.describe("parcours complet (lot 12)", () => {
     await expect(page.getByRole("heading", { name: /^Tout est prêt/ })).toBeVisible();
     await expect(page.getByText("Carte ou espèces")).toBeVisible();
     await expect(page.getByText(/Paiement sur place\./)).toBeVisible();
-    await expect(page.getByText("Orhan", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Orhan", { exact: true })).toBeVisible();
     await expect(page.getByText(/payer en ligne/i)).toHaveCount(0);
     await barButton(page, /^Confirmer/).click();
 
@@ -288,7 +288,7 @@ test.describe("la carte (R-10 à R-18)", () => {
     await chooseService(page, "Coupe homme");
     await chooseService(page, "Taillage barbe");
     await expect(page.getByText("2 prestations · 45 min")).toBeVisible();
-    await expect(page.getByText("30 €", { exact: true })).toBeVisible();
+    await expect(page.getByText("30 €", { exact: true }).first()).toBeVisible();
     await barButton(page, "Continuer").click();
     await chooseStaff(page);
     await expect(page.getByText(/Départs à l.heure et à la demie · 45 min/)).toBeVisible();
@@ -297,7 +297,7 @@ test.describe("la carte (R-10 à R-18)", () => {
     await fillSignUp(page, client, "step-signup");
     await page.getByRole("button", { name: "Créer mon compte" }).click();
     await expect(page.getByText("Coupe homme + Taillage barbe")).toBeVisible();
-    await expect(page.getByText("45 min", { exact: true })).toBeVisible();
+    await expect(page.getByText("45 min", { exact: true }).first()).toBeVisible();
     await barButton(page, /^Confirmer/).click();
     await expect(page.getByRole("heading", { name: "C'est réservé." })).toBeVisible();
     const [row] =
@@ -519,7 +519,9 @@ test.describe("comptes", () => {
     const phone = page.locator("#step-signup-phone");
     await expect(page.getByText("facultatif").filter({ visible: true }).first()).toBeVisible();
     await expect(
-      page.getByText("Pour que le salon puisse vous prévenir en cas d'imprévu.").filter({ visible: true }),
+      page
+        .getByText("Pour que le salon puisse vous prévenir en cas d'imprévu.")
+        .filter({ visible: true }),
     ).toBeVisible();
     await fillSignUp(page, { ...newClient(), phone: "" }, "step-signup");
     await expect(phone).toHaveValue("");

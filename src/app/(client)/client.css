@@ -846,3 +846,84 @@ html:has(.client) {
 .client .r-star {
   filter: drop-shadow(0 0 5px rgb(var(--accent-rgb) / 0.45));
 }
+
+/* ---------- Version ordinateur (lot 34, D-134) : dès 1024 px seulement, rien ne change en dessous ---------- */
+@media (min-width: 1024px) {
+  /* Une page marquée data-wide sort de la colonne de 430 px. */
+  .client .client-col:has([data-wide]) {
+    max-width: none;
+    border-inline: 0;
+  }
+  /* En-tête : transparent en haut, puis vert sombre flouté avec un liseré or. */
+  .client .desktop-header {
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease;
+    border-bottom: 1px solid transparent;
+  }
+  .client .desktop-header[data-scrolled="true"] {
+    background: rgb(1 24 15 / 0.86);
+    backdrop-filter: blur(14px);
+    border-bottom-color: rgb(var(--accent-rgb) / 0.4);
+  }
+  .client:has([data-home]) .desktop-header > div {
+    animation: c-fade 0.5s ease 0.6s both;
+  }
+  .opening-skip .client:has([data-home]) .desktop-header > div {
+    animation: none;
+  }
+  /* Carte de bureau : même rendu que .c-card, posée seulement dès 1024 px. */
+  .client .lg-card {
+    position: relative;
+    border: 1px solid rgb(196 170 103 / 0.8);
+    border-radius: 16px;
+    background: rgb(1 37 22 / 0.72);
+    box-shadow:
+      0 10px 30px rgb(0 0 0 / 0.35),
+      inset 0 0 22px rgb(var(--accent-rgb) / 0.06);
+  }
+  .client .lg-card::before,
+  .client .lg-card::after {
+    content: "";
+    position: absolute;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgb(254 227 166 / 0), #fee3a6 50%, rgb(254 227 166 / 0));
+    box-shadow: 0 0 10px 1px rgb(var(--accent-rgb) / 0.55);
+  }
+  .client .lg-card::before {
+    top: -1px;
+    left: 12%;
+    width: 46%;
+  }
+  .client .lg-card::after {
+    bottom: -1px;
+    right: 10%;
+    width: 34%;
+  }
+  /* Focus clavier visible : anneau or. */
+  .client :is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+  /* Ancres de l'en-tête : la section ne passe pas sous l'en-tête fixe. */
+  .client [id="horaires"],
+  .client [id="acces"] {
+    scroll-margin-top: 96px;
+  }
+}
+
+/* Tiroir de la version ordinateur (lot 34) : le panneau entre par la droite au lieu de monter du bas. */
+@keyframes p-drawer {
+  from {
+    transform: translateX(102%);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (min-width: 1024px) {
+  .client .p-sheet {
+    animation-name: p-drawer;
+  }
+}

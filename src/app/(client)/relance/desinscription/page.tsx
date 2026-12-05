@@ -17,7 +17,10 @@ export const metadata: Metadata = {
 // affichée.
 export default function WinbackOptOutPage(props: PageProps<"/relance/desinscription">) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col items-center justify-center gap-6 px-6 py-12 text-center">
+    <main
+      data-wide
+      className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col items-center justify-center gap-6 px-6 py-12 text-center lg-card lg:mt-[120px] lg:min-h-0 lg:px-12"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG */}
       <img
         src="/logo/elegance-logo-ivoire.svg"
@@ -59,8 +62,8 @@ async function Content({
       <>
         <h1 className="font-display text-[40px] leading-[1.05]">Ce lien n’est plus valable</h1>
         <p className="text-[15px] leading-[1.6] text-ivory-soft">
-          Pour ne plus recevoir ces messages, utilisez le lien de l’email le plus récent, ou
-          appelez le salon.
+          Pour ne plus recevoir ces messages, utilisez le lien de l’email le plus récent, ou appelez
+          le salon.
         </p>
         <Link href="/" className={btnSecondary}>
           Retour à l’accueil

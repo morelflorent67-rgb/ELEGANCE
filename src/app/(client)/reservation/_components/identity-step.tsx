@@ -18,7 +18,7 @@ export function IdentityStep({
   const login = mode === "login";
 
   return (
-    <div className="flex flex-col gap-6 px-6 pb-9 pt-[26px]">
+    <div className="flex flex-col gap-6 px-6 lg:px-10 pb-9 pt-[26px]">
       <div className="flex flex-col gap-2.5">
         <h1 className="overflow-hidden font-display text-[40px] leading-[1.05]">
           <span className="s-tl block">{login ? "Bon retour." : "Votre compte"}</span>

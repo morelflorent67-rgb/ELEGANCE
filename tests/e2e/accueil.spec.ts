@@ -153,6 +153,11 @@ test("D-72 : les pages légales en liens discrets, en bas de page", async ({ pag
 test("la barre Réserver + Contacter monte quand le bouton de l'arrivée sort de l'écran", async ({
   page,
 }) => {
+  // Dès 1024 px (lot 34, D-134), l'en-tête ordinateur porte « Réserver » et la barre du bas est cachée.
+  test.skip(
+    (page.viewportSize()?.width ?? 0) >= 1024,
+    "version ordinateur : voir ordinateur.spec.ts",
+  );
   await page.goto("/");
   const bar = page.locator("#barre-reserver");
   await expect(bar).toHaveAttribute("data-show", "false");
@@ -198,10 +203,10 @@ test("prefers-reduced-motion : tout est visible tout de suite", async ({ browser
   await context.close();
 });
 
-test("D-72 : sur ordinateur, la même page dans une colonne de téléphone, le fond vit autour", async ({
+test("D-72 : sous 1024 px, la même page dans une colonne de téléphone, le fond vit autour", async ({
   browser,
 }) => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1000, height: 900 } });
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:3100/");
   const column = await page.locator("#arrivee-reserver").evaluate((el) => {
@@ -209,9 +214,12 @@ test("D-72 : sur ordinateur, la même page dans une colonne de téléphone, le f
     return col.getBoundingClientRect().toJSON();
   });
   expect(column.width).toBe(430);
-  expect(Math.round(column.x)).toBe(Math.round((1440 - 430) / 2));
+  expect(Math.round(column.x)).toBe(Math.round((1000 - 430) / 2));
   // Lot 30 : le fond fixe, version paysage, autour de la colonne.
-  await expect(page.locator(".client-backdrop")).toHaveCSS("background-image", /fond-paysage\.webp/);
+  await expect(page.locator(".client-backdrop")).toHaveCSS(
+    "background-image",
+    /fond-paysage\.webp/,
+  );
   await noHorizontalScroll(page);
   await context.close();
 });
@@ -249,17 +257,25 @@ test("D-112 : le bandeau « Plus de 1 000 avis » vient de la base, sans source 
 // Lot 30 (D-127) : direction artistique vert et or, fond fixe partout (plus d'éclipse animée).
 test("lot 30 : fond vert et accent or côté client", async ({ page }) => {
   await page.goto("/");
-  const vars = await page.locator(".client").first().evaluate((el) => {
-    const s = getComputedStyle(el);
-    return { ink: s.getPropertyValue("--color-ink").trim(), gold: s.getPropertyValue("--color-gold").trim() };
-  });
+  const vars = await page
+    .locator(".client")
+    .first()
+    .evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        ink: s.getPropertyValue("--color-ink").trim(),
+        gold: s.getPropertyValue("--color-gold").trim(),
+      };
+    });
   expect(vars).toEqual({ ink: "#01180f", gold: "#e3b25c" });
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe(
-    "rgb(1, 24, 15)",
-  );
+  expect(
+    await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor),
+  ).toBe("rgb(1, 24, 15)");
 });
 
-test("lot 30 : le fond est une image fixe sur toutes les pages, sans animation", async ({ page }) => {
+test("lot 30 : le fond est une image fixe sur toutes les pages, sans animation", async ({
+  page,
+}) => {
   const { width, height } = page.viewportSize()!;
   const image = width >= height ? /fond-paysage\.webp/ : /fond-portrait\.webp/; // paysage sur écran large
   for (const path of ["/", "/reservation", "/compte/rendez-vous"]) {

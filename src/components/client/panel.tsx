@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PanelKeys } from "./panel-keys";
 import { AgendaIcon, ArrowLeft, CloseIcon, Mark } from "./ui";
 
 /**
@@ -9,22 +10,27 @@ import { AgendaIcon, ArrowLeft, CloseIcon, Mark } from "./ui";
  */
 export function PanelFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[#00060e]">
+    <div data-wide className="relative min-h-dvh overflow-hidden bg-[#00060e] lg:bg-transparent">
+      <PanelKeys sheetId="panneau" />
       <HomeBackdrop />
       <Link
         href="/"
         aria-hidden="true"
         tabIndex={-1}
-        className="p-scrim fixed inset-0 bg-[rgb(0_6_14_/_0.62)]"
+        className="p-scrim fixed inset-0 bg-[rgb(0_6_14_/_0.62)] lg:z-40 lg:bg-[rgb(0_6_14_/_0.35)]"
       />
-      <div className="p-sheet fixed inset-x-0 bottom-0 top-[52px] mx-auto flex w-full max-w-[430px] flex-col bg-charcoal">
+      <div
+        id="panneau"
+        tabIndex={-1}
+        className="p-sheet fixed inset-x-0 bottom-0 top-[52px] mx-auto flex w-full max-w-[430px] flex-col bg-charcoal outline-none lg:inset-x-auto lg:z-40 lg:right-0 lg:top-0 lg:mx-0 lg:w-[520px] lg:max-w-none lg:border-l lg:border-[rgb(var(--accent-rgb)_/_0.45)]"
+      >
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 -top-px h-px bg-[rgb(239_233_221_/_0.1)]"
+          className="absolute inset-x-0 -top-px h-px bg-[rgb(239_233_221_/_0.1)] lg:hidden"
         />
         <span
           aria-hidden="true"
-          className="p-edge absolute inset-x-0 -top-px h-px shadow-[0_0_10px_rgb(255_255_255_/_0.35)]"
+          className="p-edge absolute inset-x-0 -top-px h-px lg:hidden shadow-[0_0_10px_rgb(255_255_255_/_0.35)]"
           style={{
             background:
               "linear-gradient(90deg, rgb(239 233 221 / 0) 0%, rgb(239 233 221 / 0.9) 50%, rgb(239 233 221 / 0) 100%)",
@@ -33,7 +39,7 @@ export function PanelFrame({ children }: { children: ReactNode }) {
         <Link
           href="/"
           aria-label="Fermer le panneau"
-          className="flex h-[18px] w-16 shrink-0 items-center justify-center self-center pt-2.5"
+          className="flex h-[18px] w-16 shrink-0 items-center justify-center self-center pt-2.5 lg:hidden"
         >
           <span className="h-px w-10 bg-[rgb(239_233_221_/_0.45)]" />
         </Link>
@@ -52,7 +58,7 @@ export function PanelHeader({
   back?: { href: string; label: string };
 }) {
   return (
-    <header className="flex min-h-12 shrink-0 items-center justify-between gap-2.5 pl-6 pr-3.5 pt-1.5">
+    <header className="flex min-h-12 shrink-0 items-center justify-between gap-2.5 pl-6 pr-3.5 pt-1.5 lg:pl-10 lg:pr-6 lg:pt-5">
       {back ? (
         <Link
           href={back.href}
@@ -78,7 +84,9 @@ export function PanelHeader({
 export function PanelBody({ children }: { children: ReactNode }) {
   return (
     <main className="relative min-h-0 flex-1 overflow-y-auto">
-      <div className="p-pane p-in flex flex-col gap-[22px] px-6 pb-10 pt-3.5">{children}</div>
+      <div className="p-pane p-in flex flex-col gap-[22px] px-6 pb-10 pt-3.5 lg:px-10 lg:pb-12">
+        {children}
+      </div>
     </main>
   );
 }
@@ -88,7 +96,7 @@ function HomeBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="p-back pointer-events-none fixed inset-x-0 top-0 mx-auto h-dvh w-full max-w-[430px] bg-ink"
+      className="p-back pointer-events-none fixed lg:hidden inset-x-0 top-0 mx-auto h-dvh w-full max-w-[430px] bg-ink"
     >
       <div className="absolute left-6 right-3.5 top-[18px] flex h-11 items-center justify-between">
         <span className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.3em] text-ivory-soft">

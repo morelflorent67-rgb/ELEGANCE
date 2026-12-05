@@ -115,7 +115,9 @@ export function OfferView({
     return (
       <Shell>
         <Eyebrow>Liste d&rsquo;attente</Eyebrow>
-        <h1 className="font-display text-[40px] leading-[1.06]">Cette place n&rsquo;est plus disponible.</h1>
+        <h1 className="font-display text-[40px] leading-[1.06]">
+          Cette place n&rsquo;est plus disponible.
+        </h1>
         <p className="text-[14px] leading-[1.6] text-stone">
           Elle a été prise par quelqu&rsquo;un d&rsquo;autre, ou le délai de {offer.until} est
           passé. Vous restez sur la liste : la prochaine place qui vous convient vous sera proposée.
@@ -163,7 +165,10 @@ export function OfferView({
       <h1 className="font-display text-[44px] leading-[1.05]">Une place s&rsquo;est libérée.</h1>
 
       <div className="c-card flex flex-col gap-1.5 px-6 py-[22px]">
-        <span aria-hidden="true" className="absolute bottom-4 left-0 top-4 w-0.5 rounded-full bg-gold" />
+        <span
+          aria-hidden="true"
+          className="absolute bottom-4 left-0 top-4 w-0.5 rounded-full bg-gold"
+        />
         <span className="font-display text-[30px] leading-[1.1]">{offer.day}</span>
         <span className="text-[20px] tabular-nums">{offer.time}</span>
         <span className="text-[15px] text-ivory-soft">{offer.services}</span>
@@ -172,7 +177,11 @@ export function OfferView({
         </span>
       </div>
 
-      <p role="timer" aria-live="off" className="flex items-baseline gap-3 text-[14px] text-ivory-soft">
+      <p
+        role="timer"
+        aria-live="off"
+        className="flex items-baseline gap-3 text-[14px] text-ivory-soft"
+      >
         <span className="font-display text-[34px] leading-none tabular-nums text-gold">
           {clock(remaining)}
         </span>
@@ -198,7 +207,12 @@ export function OfferView({
         <button type="button" onClick={pass} disabled={pending} className={ghost}>
           Pas cette fois, je reste sur la liste
         </button>
-        <button type="button" onClick={leave} disabled={pending} className={`${quiet} justify-center`}>
+        <button
+          type="button"
+          onClick={leave}
+          disabled={pending}
+          className={`${quiet} justify-center`}
+        >
           Quitter la liste d&rsquo;attente
         </button>
         <a href={SALON.phoneHref} className={`${quiet} justify-center`}>
@@ -210,5 +224,12 @@ export function OfferView({
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="flex min-h-dvh flex-col gap-6 px-6 pb-9 pt-[34px]">{children}</main>;
+  return (
+    <main
+      data-wide
+      className="flex min-h-dvh flex-col gap-6 px-6 pb-9 pt-[34px] lg-card lg:mx-auto lg:mt-[120px] lg:min-h-0 lg:max-w-[560px] lg:px-12 lg:py-12"
+    >
+      {children}
+    </main>
+  );
 }

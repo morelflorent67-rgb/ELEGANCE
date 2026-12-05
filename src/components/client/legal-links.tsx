@@ -36,7 +36,7 @@ export function ClientHeader({
   right?: ReactNode;
 }) {
   return (
-    <header className="flex h-[60px] shrink-0 items-center justify-between px-2.5">
+    <header className="flex h-[60px] shrink-0 items-center justify-between px-2.5 lg:hidden">
       <Link
         href={backHref}
         aria-label={backLabel}

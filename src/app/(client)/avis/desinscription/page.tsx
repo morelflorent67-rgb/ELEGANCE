@@ -17,7 +17,10 @@ export const metadata: Metadata = {
 // affichée.
 export default function ReviewOptOutPage(props: PageProps<"/avis/desinscription">) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col items-center justify-center gap-6 px-6 py-12 text-center">
+    <main
+      data-wide
+      className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col items-center justify-center gap-6 px-6 py-12 text-center lg-card lg:mt-[120px] lg:min-h-0 lg:px-12"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG */}
       <img
         src="/logo/elegance-logo-ivoire.svg"
