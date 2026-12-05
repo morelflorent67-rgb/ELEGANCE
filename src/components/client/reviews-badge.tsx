@@ -13,7 +13,7 @@ export function ReviewsBadge({ count }: { count: number | null }) {
   return (
     <InView
       aria-label="Avis des clients"
-      className="flex flex-col items-center gap-3.5 border-y border-[rgb(239_233_221_/_0.08)] px-6 py-9 text-center"
+      className="flex flex-col items-center gap-3.5 border-y border-[rgb(239_233_221_/_0.08)] px-6 py-9 text-center lg:border-y-0"
     >
       <div aria-hidden="true" className="flex gap-1.5 text-gold">
         {[0, 1, 2, 3, 4].map((i) => (

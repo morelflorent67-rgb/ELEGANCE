@@ -41,13 +41,13 @@ export function HoursLive({ week, closures }: { week: WeekHours; closures: Closu
   const next = closures[0];
 
   return (
-    <InView aria-labelledby="horaires-titre" className="flex flex-col gap-[22px] px-6 py-14">
+    <InView aria-labelledby="horaires-titre" className="flex flex-col gap-[22px] px-6 py-14 lg:px-10 lg:py-12">
       <Eyebrow className="s-up">Horaires</Eyebrow>
       <div className="flex min-h-[124px] flex-col gap-3.5">
         <h2
           id="horaires-titre"
           aria-label={status ? `${status.headline}. ${status.detail}` : "Horaires"}
-          className="flex max-w-[300px] flex-wrap items-end font-display text-[50px] leading-[1.02] tracking-[-0.01em]"
+          className="flex max-w-[300px] flex-wrap items-end font-display text-[50px] lg:max-w-none lg:text-[56px] leading-[1.02] tracking-[-0.01em]"
         >
           {words.map((chars, w) => (
             <span key={w} aria-hidden="true" className="mr-[0.24em] inline-flex whitespace-nowrap">

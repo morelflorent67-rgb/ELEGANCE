@@ -16,10 +16,10 @@ const tile =
 /** Accès : le plan dessiné au trait, le trajet qui se trace jusqu'au salon, l'adresse et l'itinéraire (D-98). */
 export function Access() {
   return (
-    <InView aria-labelledby="acces-titre" className="flex flex-col gap-6 pb-16 pt-14">
-      <Eyebrow className="s-up px-6">Accès</Eyebrow>
+    <InView aria-labelledby="acces-titre" className="flex flex-col gap-6 pb-16 pt-14 lg:gap-8 lg:pb-0 lg:pt-0">
+      <Eyebrow className="s-up px-6 lg:px-0">Accès</Eyebrow>
 
-      <div className="relative h-[350px] w-full overflow-hidden bg-[#011a10]">
+      <div className="relative h-[350px] w-full overflow-hidden bg-[#011a10] lg:h-[460px] lg:rounded-2xl lg:border lg:border-[rgb(196_170_103_/_0.5)]">
         <div aria-hidden="true" className="m-cam absolute inset-0">
           <svg
             className="m-bg absolute inset-0 h-full w-full"
@@ -123,15 +123,15 @@ export function Access() {
         </p>
       </div>
 
-      <div className="flex flex-col gap-5 px-6">
+      <div className="flex flex-col gap-5 px-6 lg:gap-7 lg:px-0">
         <div className="s-up flex flex-col gap-2" style={{ animationDelay: "300ms" }}>
-          <h2 id="acces-titre" className="font-display text-[34px] leading-[1.1]">
+          <h2 id="acces-titre" className="font-display text-[34px] leading-[1.1] lg:text-[48px]">
             {SALON.name}
           </h2>
           <span className="text-[14px] text-ivory-soft">{salonAddressLine}</span>
         </div>
-        <div className="s-up grid grid-cols-2 gap-2.5" style={{ animationDelay: "380ms" }}>
-          <a href={salonDirectionsUrl} className={`${tile} col-span-2`}>
+        <div className="s-up grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-4" style={{ animationDelay: "380ms" }}>
+          <a href={salonDirectionsUrl} className={`${tile} col-span-2 lg:col-span-1`}>
             <svg
               width="18"
               height="18"
