@@ -498,3 +498,108 @@ describe("D-77 : import du fichier du salon", () => {
     expect(file).toMatchObject({ origin: "import", hasAccount: false, legacyVisits: 3 });
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("D-131 : fiches du fichier du salon, sans email, doublons probables", () => {
+  const csv = [
+    "firstname;lastname;phonenumber;email;countbookings;lastappointmentat;gender;notes",
+    "Nora;HADDAD;+33622222222;Nora@Exemple.fr;3;2026-05-02;f;",
+    "Yanis;Benali;+33633333333;;12;2026-01-15;m;",
+  ].join("\r\n");
+  const importFile = async () => {
+    const plan = planImport(parseCsv(csv), {
+      since: "2023-10-21",
+      today: "2026-11-02",
+      normalizePhone: (p) => normalizePhone(p),
+    });
+    await applyImport(t.sql, plan.candidates, NOW);
+  };
+  const signUp = (email: string, phone: string, firstName = "Nora") => {
+    let session: string | undefined;
+    return registerCustomer(
+      t.db,
+      createMemoryDriver({
+        get: () => session,
+        set: (id) => {
+          session = id;
+        },
+        clear: () => {
+          session = undefined;
+        },
+      }),
+      { firstName, lastName: "Haddad", phone, email, password: "motdepasse", acceptTerms: true },
+      { ip: "1.2.3.4", now: NOW },
+    );
+  };
+  const idOf = async (first: string) =>
+    (await t.sql`select id from customer where first_name = ${first}`)[0].id as string;
+
+  it("une fiche importée avec email est rattachée à l'inscription (casse différente), historique gardé, journal écrit", async () => {
+    await importFile();
+    const id = await idOf("Nora");
+    const result = await signUp("NORA@exemple.FR", "06 22 22 22 22");
+    expect(result).toMatchObject({ ok: true, customer: { id } });
+    const rows = await t.sql`select auth_user_id, legacy_visits, origin from customer where id = ${id}`;
+    expect(rows[0].auth_user_id).not.toBeNull();
+    expect(rows[0]).toMatchObject({ legacy_visits: 3, origin: "import" });
+    const [{ n }] = await t.sql`select count(*)::int as n from customer`;
+    expect(n).toBe(2);
+    const [audit] = await t.sql`select entity_id from audit_log where action = 'customer.account_linked'`;
+    expect(audit.entity_id).toBe(id);
+  });
+
+  it("une fiche importée sans email n'est pas rattachée par le téléphone : deux fiches, signalées doublon probable", async () => {
+    await importFile();
+    const yanis = await idOf("Yanis");
+    expect((await signUp("yanis@exemple.fr", "06 33 33 33 33", "Yanis")).ok).toBe(true);
+    const [{ n }] = await t.sql`select count(*)::int as n from customer where phone = '+33633333333'`;
+    expect(n).toBe(2);
+    const old = await loadCustomerFile(t.db, yanis);
+    expect(old?.duplicates).toHaveLength(1);
+    expect(old?.duplicates[0].hasAccount).toBe(true);
+    const fresh = await loadCustomerFile(t.db, old!.duplicates[0].id);
+    expect(fresh?.duplicates).toHaveLength(1);
+    expect(fresh?.duplicates[0].id).toBe(yanis);
+  });
+
+  it("ajouter l'email à la fiche sans email permet ensuite le rattachement", async () => {
+    await importFile();
+    const yanis = await idOf("Yanis");
+    const done = await updateSalonCustomer(t.db, {
+      customerId: yanis,
+      authorStaffId: ORHAN,
+      fields: { firstName: "Yanis", lastName: "Benali", phone: "06 33 33 33 33", email: "yanis@exemple.fr" },
+    });
+    expect(done.ok).toBe(true);
+    expect(await signUp("Yanis@Exemple.fr", "06 33 33 33 33", "Yanis")).toMatchObject({
+      ok: true,
+      customer: { id: yanis },
+    });
+  });
+
+  it("l'équipe ne peut pas donner à une fiche l'email d'un compte (sinon l'inscription ne rattacherait jamais)", async () => {
+    await importFile();
+    expect((await signUp("compte@exemple.fr", "06 99 99 99 99", "Awa")).ok).toBe(true);
+    const yanis = await idOf("Yanis");
+    const result = await updateSalonCustomer(t.db, {
+      customerId: yanis,
+      authorStaffId: ORHAN,
+      fields: { firstName: "Yanis", lastName: "Benali", phone: "06 33 33 33 33", email: "Compte@Exemple.fr" },
+    });
+    expect(result).toMatchObject({ ok: false, error: "email_taken", existing: { hasAccount: true } });
+  });
+
+  it("deux comptes au même numéro (une famille) ne sont pas signalés ; une fiche supprimée est ignorée", async () => {
+    expect((await signUp("a@exemple.fr", "06 77 77 77 77", "Amel")).ok).toBe(true);
+    expect((await signUp("b@exemple.fr", "06 77 77 77 77", "Bilal")).ok).toBe(true);
+    const amel = await loadCustomerFile(t.db, await idOf("Amel"));
+    expect(amel?.samePhone).toHaveLength(1);
+    expect(amel?.duplicates).toEqual([]);
+    // une fiche sans compte au même numéro, puis supprimée (R-75) : plus de doublon
+    const salon = await created({ firstName: "Cyril", lastName: "Z", phone: "06 77 77 77 77", email: "" });
+    expect((await loadCustomerFile(t.db, await idOf("Amel")))?.duplicates).toHaveLength(1);
+    await t.sql`update customer set anonymized_at = now() where id = ${salon}`;
+    expect((await loadCustomerFile(t.db, await idOf("Amel")))?.duplicates).toEqual([]);
+  });
+});

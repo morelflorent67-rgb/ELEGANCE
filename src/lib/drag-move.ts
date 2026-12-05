@@ -41,7 +41,11 @@ export function dropProblem(input: {
   const start = target.startMinute;
   const end = start + duration;
   if (nowMinute !== null && start < nowMinute) return "past";
-  if (!ranges.some((r) => start >= r.from && end <= r.to)) return "closed";
+  // R-105 : la pause (trou entre deux plages d'ouverture) se réserve à la tablette ; avant l'ouverture et après la
+  // fermeture, c'est fermé.
+  if (ranges.length === 0 || start < ranges[0].from || end > Math.max(...ranges.map((r) => r.to))) {
+    return "closed";
+  }
   const column = columns.find((c) => c.staffId === target.staffId);
   if (!column) return "closed";
   if (column.absences.some((a) => overlaps(start, end, a.startMinute, a.endMinute))) return "absent";
@@ -53,6 +57,16 @@ export function dropProblem(input: {
     return "occupied";
   }
   return null;
+}
+
+/** Vrai si l'endroit touche la pause (R-105) : le plan l'annonce « Pause », le serveur l'accepte pour le salon. */
+export function touchesBreak(
+  ranges: { from: number; to: number }[],
+  startMinute: number,
+  duration: number,
+): boolean {
+  const end = startMinute + duration;
+  return ranges.some((r, i) => i > 0 && startMinute < r.from && end > ranges[i - 1].to);
 }
 
 export const DROP_PROBLEM_LABEL: Record<DropProblem, string> = {

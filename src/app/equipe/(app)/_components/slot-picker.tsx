@@ -183,15 +183,23 @@ export function SlotPicker({
                 key={slot.iso}
                 type="button"
                 aria-pressed={on}
+                data-in-break={slot.inBreak ? "true" : undefined}
                 aria-label={`${day.label}, ${slot.time}`}
                 onClick={() => onPick({ iso: slot.iso, time: slot.time, dayLabel: day.label })}
-                className={`h-12 border text-[15px] tabular-nums transition-colors duration-200 ${
+                className={`flex h-12 flex-col items-center justify-center border text-[15px] tabular-nums transition-colors duration-200 ${
                   on
                     ? "border-ivory bg-ivory text-ink"
-                    : "border-line-strong text-ivory hover:bg-graphite-light"
+                    : slot.inBreak
+                      ? "border-dashed border-amber-400/50 text-ivory hover:bg-graphite-light"
+                      : "border-line-strong text-ivory hover:bg-graphite-light"
                 }`}
               >
                 {slot.time}
+                {slot.inBreak ? (
+                  <span className={`text-[10px] uppercase leading-none tracking-[0.12em] ${on ? "text-ink" : "text-amber-300/80"}`}>
+                    Pause
+                  </span>
+                ) : null}
               </button>
             );
           })}

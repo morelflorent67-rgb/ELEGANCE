@@ -34,6 +34,15 @@ async function signUpFirst(page: import("@playwright/test").Page) {
   return client;
 }
 
+test("R-105 : le client ne se voit jamais proposer la pause", async ({ page }) => {
+  await pickFirstSlot(page);
+  const labels = await slotButtons(page).evaluateAll((els) =>
+    els.map((el) => el.getAttribute("aria-label") ?? ""),
+  );
+  expect(labels.length).toBeGreaterThan(0);
+  expect(labels.some((l) => /, 12:\d{2}$/.test(l))).toBe(false);
+});
+
 test("lot 30 : changer d'étape ne joue plus de balayage de lumière", async ({ page }) => {
   await page.goto("/reservation");
   await expect(page.locator(".sw-line")).toHaveCount(0);

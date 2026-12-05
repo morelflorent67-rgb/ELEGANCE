@@ -333,7 +333,7 @@ export interface SalonDayView {
   /** « Mardi 3 novembre » */
   label: string;
   closed: boolean;
-  slots: { iso: string; time: string }[];
+  slots: { iso: string; time: string; inBreak: boolean }[];
 }
 
 export async function fetchSalonStaffChoices(
@@ -399,6 +399,7 @@ export async function fetchSalonDays(
           slots: d.slots.map((s) => ({
             iso: s.startsAt.toISOString(),
             time: formatTime(s.startsAt),
+            inBreak: s.inBreak,
           })),
         };
       }),

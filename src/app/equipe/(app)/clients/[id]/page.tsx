@@ -170,7 +170,7 @@ async function ClientFile({ params }: { params: PageProps<"/equipe/clients/[id]"
           <p className="text-[14px] leading-normal text-stone">
             {file.email
               ? "Le client reçoit les emails de ses rendez-vous. S’il crée son compte en ligne avec cette adresse, il retrouve cette fiche."
-              : "Pas d’email : le client ne reçoit ni confirmation ni rappel. Ajoutez son adresse en corrigeant la fiche."}
+              : "Pas d’email : demandez-le au client pour qu’il retrouve son historique en créant son compte. Sans adresse, il ne reçoit ni confirmation ni rappel : ajoutez-la en corrigeant la fiche."}
           </p>
         )}
 
@@ -181,6 +181,28 @@ async function ClientFile({ params }: { params: PageProps<"/equipe/clients/[id]"
               ? `, la dernière le ${formatDayWithYear(file.legacyLastVisit)}`
               : ""}{" "}
             <span className="text-stone">(fichier du salon)</span>
+          </p>
+        ) : null}
+
+        {file.duplicates.length > 0 ? (
+          <p
+            role="note"
+            data-duplicate-banner
+            className="border border-dashed border-amber-400/50 p-3 text-[14px] leading-normal text-amber-300/90"
+          >
+            Doublon probable : même numéro que{" "}
+            {file.duplicates.map((other, i) => (
+              <span key={other.id}>
+                {i > 0 ? ", " : ""}
+                <Link
+                  href={`/equipe/clients/${other.id}`}
+                  className="underline underline-offset-4"
+                >
+                  {other.name}
+                </Link>
+              </span>
+            ))}
+            .
           </p>
         ) : null}
 

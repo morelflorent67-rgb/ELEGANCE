@@ -65,6 +65,21 @@ describe("créneaux sur plusieurs jours", () => {
   });
 });
 
+describe("R-105 : la pause n'est proposée qu'au salon", () => {
+  const hours = (slots: { startsAt: Date }[]) =>
+    slots.map((s) => s.startsAt.getTime());
+  it("aucun créneau de pause en ligne, des créneaux marqués « pause » au salon", async () => {
+    const [, tuesdayOnline] = await range({ days: 2 });
+    expect(hours(tuesdayOnline.slots)).not.toContain(paris("2026-11-03", "12:00").getTime());
+    expect(tuesdayOnline.slots.every((s) => !s.inBreak)).toBe(true);
+    const [, tuesdaySalon] = await range({ days: 2, audience: "salon" });
+    expect(hours(tuesdaySalon.slots)).toContain(paris("2026-11-03", "12:00").getTime());
+    const noon = tuesdaySalon.slots.find((s) => s.startsAt.getTime() === paris("2026-11-03", "12:00").getTime());
+    expect(noon?.inBreak).toBe(true);
+    expect(tuesdaySalon.closed).toBe(false);
+  });
+});
+
 describe("prochaine disponibilité", () => {
   it("trouve le premier jour avec un créneau", async () => {
     const next = await getNextAvailableDay(t.db, {

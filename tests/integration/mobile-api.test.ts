@@ -150,6 +150,23 @@ describe("accès : jeton Bearer", () => {
     expect(taken.body).toEqual({ code: "email_taken" });
   });
 
+  it("D-131 : une fiche importée du fichier du salon est rattachée à l'inscription par l'email, pas par le téléphone", async () => {
+    await t.sql`insert into customer (first_name, last_name, phone, email, origin, legacy_visits)
+                values ('Nora', 'Haddad', '+33622222222', 'nora@mail.fr', 'import', 4),
+                       ('Yanis', 'Benali', '+33633333333', null, 'import', 7)`;
+    const [nora] = await t.sql`select id from customer where first_name = 'Nora'`;
+    const linked = await api().register({ ...signUpInput("Nora@Mail.fr", "Nora"), phone: "06 22 22 22 22" });
+    expect(linked.status).toBe(201);
+    expect((linked.body as { customer: { id: string } }).customer.id).toBe(nora.id);
+    const [row] = await t.sql`select auth_user_id, legacy_visits from customer where id = ${nora.id}`;
+    expect(row.auth_user_id).not.toBeNull();
+    expect(row.legacy_visits).toBe(4);
+    const fresh = await api().register({ ...signUpInput("yanis@mail.fr", "Yanis"), phone: "06 33 33 33 33" });
+    expect(fresh.status).toBe(201);
+    const [{ n }] = await t.sql`select count(*)::int as n from customer where phone = '+33633333333'`;
+    expect(n).toBe(2);
+  });
+
   it("mot de passe oublié : répond toujours 200, que l'adresse existe ou non", async () => {
     await signedUp("jean@mail.fr");
     expect((await api().forgotPassword({ email: "jean@mail.fr" })).status).toBe(200);

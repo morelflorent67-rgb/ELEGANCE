@@ -83,7 +83,14 @@ export function CustomerFinder() {
                 href={`/equipe/gerant/clients/${hit.id}`}
                 className="flex min-h-16 flex-col justify-center gap-0.5 border-b border-line-subtle"
               >
-                <span className="text-[16px]">{hit.name}</span>
+                <span className="flex items-center gap-2 text-[16px]">
+                  {hit.name}
+                  {hit.hasAccount || hit.hasEmail ? null : (
+                    <span className="border border-dashed border-amber-400/50 px-1.5 py-px text-[10px] uppercase tracking-[0.14em] text-amber-300/80">
+                      Pas d’email
+                    </span>
+                  )}
+                </span>
                 <span className="text-[13px] tabular-nums text-stone">{hit.maskedPhone}</span>
               </Link>
             </li>

@@ -195,8 +195,13 @@ describe("D-84, D-86 : dates sautées", () => {
     ]);
   });
 
-  it("une prestation qui déborde sur la pause est sautée", () => {
+  it("une prestation qui déborde sur la pause est acceptée (R-105, tablette)", () => {
     const list = plan({ time: "11:45", durationMinutes: 30, end: { kind: "count", total: 2 } });
+    expect(list[0]).toMatchObject({ ok: true });
+  });
+
+  it("une prestation qui dépasse la fermeture est sautée", () => {
+    const list = plan({ time: "18:45", durationMinutes: 30, end: { kind: "count", total: 2 } });
     expect(list[0]).toMatchObject({ ok: false, reason: "outside_hours" });
   });
 });

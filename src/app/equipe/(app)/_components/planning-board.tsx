@@ -9,7 +9,7 @@ import { AppointmentPanel } from "./appointment-panel";
 import type { TeamMemberView } from "./author-picker";
 import { MoveConfirm, type PendingMove } from "./move-confirm";
 import { useAppointmentDrag } from "./use-appointment-drag";
-import { DROP_PROBLEM_LABEL } from "@/lib/drag-move";
+import { DROP_PROBLEM_LABEL, touchesBreak } from "@/lib/drag-move";
 
 // Le planning du jour (R-72) : une colonne par coiffeur, 96 px par heure. Tout est calculé côté serveur ; ici on
 // place les blocs et on ouvre la fiche. L'écran se met à jour seul toutes les 30 secondes (D-54).
@@ -211,6 +211,7 @@ export function PlanningBoard({
         toTime: hhmm(startMinute),
         date: day.date,
         startMinute,
+        inBreak: touchesBreak(day.ranges, startMinute, appt.endMinute - appt.startMinute),
       });
     },
   });
@@ -442,7 +443,7 @@ export function PlanningBoard({
                         aria-pressed={on}
                         aria-label={`${formatTime(appt.startsAt)}, ${appt.forName ? `${appt.forName}, au nom de ` : ""}${appt.customerName}, ${appt.summary}, avec ${col.staff.firstName}, ${SOURCE_WORD[appt.source].toLowerCase()}${appt.seriesId ? ", RDV répété" : ""}${appt.appleReview ? ", test Apple, ne pas tenir compte" : ""}${tag ? `, ${tag.word}` : ""}`}
                         data-source={appt.source}
-                        className={`absolute inset-x-1 flex flex-col justify-center gap-0.5 overflow-hidden border px-2.5 text-left [-webkit-touch-callout:none] ${tone.block} ${
+                        className={`absolute inset-x-1 z-10 flex flex-col justify-center gap-0.5 overflow-hidden border px-2.5 text-left [-webkit-touch-callout:none] ${tone.block} ${
                           on ? "outline outline-2 outline-offset-2 outline-ivory" : ""
                         } ${movable ? "cursor-grab select-none" : ""} ${dragging ? "opacity-40" : ""}`}
                         style={{ top: top(appt.startMinute) + 8, height }}
@@ -504,6 +505,11 @@ export function PlanningBoard({
                     <div
                       data-drop-ghost
                       data-problem={drag.problem ?? undefined}
+                      data-pause={
+                        !drag.problem && touchesBreak(day.ranges, drag.target.startMinute, drag.duration)
+                          ? "true"
+                          : undefined
+                      }
                       aria-hidden="true"
                       className={`pointer-events-none absolute inset-x-1 z-20 flex items-start justify-between gap-2 border-2 border-dashed px-2.5 py-1 text-[12px] ${
                         drag.problem
@@ -518,7 +524,11 @@ export function PlanningBoard({
                       <span className="tabular-nums">
                         {hhmm(drag.target.startMinute)} – {hhmm(drag.target.startMinute + drag.duration)}
                       </span>
-                      {drag.problem ? <span>{DROP_PROBLEM_LABEL[drag.problem]}</span> : null}
+                      {drag.problem ? (
+                        <span>{DROP_PROBLEM_LABEL[drag.problem]}</span>
+                      ) : touchesBreak(day.ranges, drag.target.startMinute, drag.duration) ? (
+                        <span>Pause</span>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>

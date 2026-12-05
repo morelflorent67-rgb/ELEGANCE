@@ -143,10 +143,29 @@ test.describe("R-95 : glisser un RDV à la souris", () => {
     });
     await mouseDrag(page, block(page, "10:00", "Orhan"), { staff: "Enes", minutesLater: 5 * 60 }, false);
     await expect(ghost(page)).toHaveAttribute("data-problem", "absent");
+    // R-105 : la pause (12:00) est acceptée à la tablette, annoncée « Pause » ; avant l'ouverture, c'est fermé.
     await mouseDrag(page, block(page, "10:00", "Orhan"), { staff: "Enes", minutesLater: 2 * 60 }, false);
-    await expect(ghost(page)).toHaveAttribute("data-problem", "closed"); // 12:00, pendant la pause
+    await expect(ghost(page)).not.toHaveAttribute("data-problem", /.+/);
+    await expect(ghost(page)).toHaveAttribute("data-pause", "true");
+    await expect(ghost(page)).toContainText("Pause");
     await page.mouse.up();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog")).toContainText("pendant la pause");
+  });
+
+  // Avant l'ouverture et après la fermeture : la grille du planning s'arrête aux horaires, le bloc ne peut pas y aller
+  // (le refus « Fermé » est couvert par `drag-move.test.ts`).
+  test("R-105 : déposer dans la pause déplace le RDV après confirmation", async ({ page }) => {
+    const { id } = await setup(page);
+    await mouseDrag(page, block(page, "10:00", "Orhan"), { staff: "Enes", minutesLater: 2 * 60 + 30 });
+    await chooseAuthor(page, "Taha", "Qui déplace ?");
+    await page.getByRole("dialog").getByRole("button", { name: /^Déplacer|^Confirmer/ }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    const row = await startOf(id);
+    const [enes] = await sql`select id from staff where first_name = 'Enes'`;
+    expect(row.staff_id).toBe(enes.id);
+    const [{ hhmm }] = await sql`select to_char(${row.starts_at}::timestamptz at time zone 'Europe/Paris', 'HH24:MI') as hhmm`;
+    expect(hhmm).toBe("12:30");
   });
 
   test("déposer à la même place ne demande rien, et un simple clic ouvre toujours la fiche", async ({ page }) => {

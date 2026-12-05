@@ -104,6 +104,7 @@ async function ManagerClient({
           upcoming={upcoming}
           hasAccount={file.hasAccount}
           samePhone={file.samePhone}
+          probableIds={file.duplicates.map((d) => d.id)}
         />
       </div>
     </main>

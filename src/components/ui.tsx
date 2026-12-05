@@ -33,6 +33,22 @@ export function Logo({ width = 92 }: { width?: number }) {
   );
 }
 
+/** Logo de la tablette (D-133) : le logo fourni par le client, le même que l'icône de l'app, carré aux angles arrondis. */
+export function TabletLogo({ size = 56 }: { size?: number }) {
+  return (
+    <Image
+      src="/icone-app.png"
+      alt="Elegance Strasbourg"
+      width={size}
+      height={size}
+      unoptimized
+      priority
+      className="shrink-0"
+      style={{ width: size, height: size, borderRadius: "22%" }}
+    />
+  );
+}
+
 export function BackIcon() {
   return (
     <svg
