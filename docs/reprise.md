@@ -1,6 +1,8 @@
 # Reprise du projet : où on en est
 
-Ce document permet de reprendre le travail dans une **nouvelle conversation**, sans rien perdre. Il se met à jour à la fin de chaque lot.
+Ce document permet de reprendre le travail dans une **8 décembre 2026 : app publiée sur l'App Store et Google Play ; liens sur le site, page `/app` et affiche QR code (branche `app-liens-magasins`, à fusionner et déployer ; l'affiche ne s'imprime qu'après le déploiement).** Régénérer l'affiche : `node affiche-app.mjs` dans `communication/lancement`.
+
+**nouvelle conversation**, sans rien perdre. Il se met à jour à la fin de chaque lot.
 
 **5 décembre 2026 (nuit) : lot 34 (version ordinateur, D-134) fait, fusionné dans `main` (d04b1f3) et **déployé le 5 décembre 2026** (`update.sh`, aucune migration ; accueil 200, `/api/health` ok, en-tête ordinateur en ligne).** Accueil validé par Florent sur captures ; réservation (carte + récapitulatif collant + fil d'étapes nommées + créneaux sur 6 colonnes), confirmation en carte, tiroir à droite pour Mes rendez-vous / Mon compte / connexion / inscription / mots de passe (Échap), fenêtre d'attente centrée, pages de lecture (sommaire collant, aide comprise), désinscriptions et offre d'attente en carte. Détails de mise en œuvre : `CLAUDE.md` (section Page client). Écarts au plan : avis et fidélité en rangée sous l'arrivée (pas sous le logo : un seul rendu pour les tests) ; tiroir sur le fond voilé (pas sur l'accueil réel) ; formulaires de compte en tiroir (ils partagent `PanelFrame`). Téléphone 390 × 844 : 17 pages identiques aux captures d'avant. **Reste (petits points)** : piège de focus dans le tiroir, `pnpm measure:vitrine` avant/après, relecture des pages secondaires à 1920 px.
 
