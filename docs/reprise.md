@@ -1,6 +1,6 @@
 # Reprise du projet : où on en est
 
-Ce document permet de reprendre le travail dans une **8 décembre 2026 : app publiée sur l'App Store et Google Play ; liens sur le site, page `/app` et affiche QR code (branche `app-liens-magasins`, à fusionner et déployer ; l'affiche ne s'imprime qu'après le déploiement).** Régénérer l'affiche : `node affiche-app.mjs` dans `communication/lancement`.
+Ce document permet de reprendre le travail dans une **8 décembre 2026 : app publiée sur l'App Store et Google Play ; liens sur le site, page `/app` et affiche QR code (fusionné et **déployé le 8 décembre 2026** ; reste : Florent scanne le QR code avec un iPhone et un Android avant d'imprimer).** Régénérer l'affiche : `node affiche-app.mjs` dans `communication/lancement`.
 
 **nouvelle conversation**, sans rien perdre. Il se met à jour à la fin de chaque lot.
 
