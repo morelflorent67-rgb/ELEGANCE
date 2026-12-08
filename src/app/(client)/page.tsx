@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Access } from "@/components/client/access";
+import { AppSection } from "@/components/client/app-badges";
 import { ReviewsBadge } from "@/components/client/reviews-badge";
 import { HoursLive } from "@/components/client/hours-live";
 import { BookingBarWatcher, OpeningController } from "@/components/client/in-view";
@@ -58,6 +59,7 @@ export default async function HomePage() {
               <Access />
             </div>
           </div>
+          <AppSection />
         </div>
       </main>
       <footer className="flex bg-ink flex-wrap lg:hidden justify-center gap-x-[18px] border-t border-[rgb(239_233_221_/_0.08)] px-6 pb-[120px] pt-6">
