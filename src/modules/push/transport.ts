@@ -5,7 +5,11 @@
 export interface PushMessage {
   title: string;
   body: string;
-  data: { kind: "offer"; offerId: string } | { kind: "appointment"; appointmentId: string };
+  /** « salon » (R-107) : notification du gérant ; l'app installée ne connaît pas ce cas et s'ouvre simplement. */
+  data:
+    | { kind: "offer"; offerId: string }
+    | { kind: "appointment"; appointmentId: string }
+    | { kind: "salon" };
 }
 
 /** Lot 32 : un iPhone passe par Apple (APNs), un Android par Google (FCM). */

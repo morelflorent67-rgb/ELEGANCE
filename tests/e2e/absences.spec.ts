@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addAppointment,
   addCustomer,
-  chooseAuthor,
   loginTablet,
   openDay,
   parisIso,
@@ -38,7 +37,6 @@ async function declareOrhanAbsence(page: Page, day: string) {
   await page.getByRole("group", { name: "Qui ?", exact: true }).getByRole("button", { name: "Orhan" }).click();
   await page.locator("#absence-from").fill(day);
   await page.locator("#absence-to").fill(day);
-  await chooseAuthor(page, "Enes", "Qui déclare l’absence ?");
   await page.getByRole("button", { name: "Enregistrer l’absence" }).click();
 }
 
@@ -68,19 +66,11 @@ test.describe("R-40, R-41 : l'équipe déclare une absence", () => {
       "tel:+33612345678",
     );
 
-    // Journal : signée d'un membre de l'équipe (R-74).
+    // Journal : signée « Équipe » (R-74 modifiée, D-135).
     const [entry] = await sql`select actor_type, action from audit_log where action = 'absence.declared'`;
     expect(entry).toMatchObject({ actor_type: "staff" });
     // La pastille de la barre annonce le nombre de rendez-vous à traiter.
     await expect(page.getByRole("status", { name: "2 rendez-vous à traiter" })).toBeVisible();
-  });
-
-  test("sans auteur, l'absence ne s'enregistre pas (R-74)", async ({ page }) => {
-    tabletOnly(page);
-    await loginTablet(page);
-    await page.goto("/equipe/absences");
-    await page.getByRole("group", { name: "Qui ?", exact: true }).getByRole("button", { name: "Orhan" }).click();
-    await expect(page.getByRole("button", { name: "Enregistrer l’absence" })).toBeDisabled();
   });
 
   test("des heures précises sur un seul jour", async ({ page }) => {
@@ -94,7 +84,6 @@ test.describe("R-40, R-41 : l'équipe déclare une absence", () => {
     await page.locator("#absence-start").selectOption("14:00");
     await page.locator("#absence-end").selectOption("16:00");
     await page.locator("#absence-motif").selectOption("Formation");
-    await chooseAuthor(page, "Orhan", "Qui déclare l’absence ?");
     await page.getByRole("button", { name: "Enregistrer l’absence" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Aucun rendez-vous n’est touché." }),
@@ -113,7 +102,6 @@ test.describe("R-40, R-41 : l'équipe déclare une absence", () => {
     await page.getByRole("button", { name: "Quelques heures" }).click();
     await page.locator("#absence-start").selectOption("16:00");
     await page.locator("#absence-end").selectOption("14:00");
-    await chooseAuthor(page, "Orhan", "Qui déclare l’absence ?");
     await page.getByRole("button", { name: "Enregistrer l’absence" }).click();
     await expect(page.getByText(/Vérifiez l'absence/)).toBeVisible();
     expect(await sql`select 1 from absence`).toHaveLength(0);
@@ -127,7 +115,6 @@ test.describe("R-40, R-41 : l'équipe déclare une absence", () => {
     await expect(cards(page)).toHaveCount(2);
 
     await page.getByRole("button", { name: /^Supprimer l’absence de Orhan/ }).click();
-    await chooseAuthor(page, "Enes");
     await page.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(page.getByText("Aucune absence prévue.")).toBeVisible();
     await expect(page.getByText("Tout est traité")).toBeVisible();
@@ -148,7 +135,6 @@ test.describe("R-42, R-43 : traiter les rendez-vous touchés, puis confirmation 
 
     // Confier le premier à Enes : le planning est à jour, l'email attend.
     await page.getByRole("button", { name: "Confier le rendez-vous de Thomas Durand à Enes" }).click();
-    await chooseAuthor(page, "Orhan");
     await page.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(page.getByText(/confié à Enes · l’email attend la confirmation du gérant/)).toBeVisible();
     await expect(cards(page)).toHaveCount(1);
@@ -158,7 +144,6 @@ test.describe("R-42, R-43 : traiter les rendez-vous touchés, puis confirmation 
 
     // Annuler le second avec excuses : l'email attend aussi.
     await page.getByRole("button", { name: "Annuler le rendez-vous de Sami Karim" }).click();
-    await chooseAuthor(page, "Orhan");
     await page.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(page.getByText("Tout est traité")).toBeVisible();
     const [cancelled] = await sql`select status from appointment where id = ${second}`;
@@ -199,7 +184,6 @@ test.describe("R-42, R-43 : traiter les rendez-vous touchés, puis confirmation 
     await page.getByRole("button", { name: "Déplacer le rendez-vous de Thomas Durand" }).click();
     await expect(slotButtons(page).first()).toBeVisible();
     await slotButtons(page).first().click();
-    await chooseAuthor(page, "Enes");
     await page.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(page.getByText(/déplacé au .* · l’email attend la confirmation du gérant/)).toBeVisible();
     await expect(cards(page)).toHaveCount(1);
@@ -222,7 +206,6 @@ test.describe("R-42, R-43 : traiter les rendez-vous touchés, puis confirmation 
 
     await page.goto(`/equipe?jour=${day}&rdv=${first}`);
     await page.getByRole("button", { name: "Annuler", exact: true }).filter({ visible: true }).click();
-    await chooseAuthor(page, "Enes");
     await page.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: /l’email attend la confirmation du gérant/ }),
@@ -241,7 +224,6 @@ test.describe("R-42, R-43 : traiter les rendez-vous touchés, puis confirmation 
     await loginTablet(page);
     await page.goto(`/equipe?jour=${day}&rdv=${id}`);
     await page.getByRole("button", { name: "Annuler", exact: true }).filter({ visible: true }).click();
-    await chooseAuthor(page, "Enes");
     await page.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "le client reçoit un email d’annulation" }),

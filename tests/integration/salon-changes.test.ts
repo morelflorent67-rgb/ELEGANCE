@@ -169,12 +169,8 @@ describe("R-74 : l'auteur est choisi sur la tablette et inscrit au journal", () 
     expect(entry.before).toMatchObject({ status: "confirmed", staffId: ORHAN });
   });
 
-  it("refuse toute action sans nom, avec un inconnu ou avec un membre désactivé", async () => {
+  it("refuse un auteur inconnu ou désactivé", async () => {
     const created = await book();
-    await expectRefused(
-      salonCancelAppointment(t.db, { appointmentId: created.id, authorStaffId: "" }, NOW),
-      "author_required",
-    );
     await expectRefused(
       salonCancelAppointment(
         t.db,
@@ -192,8 +188,21 @@ describe("R-74 : l'auteur est choisi sur la tablette et inscrit au journal", () 
     expect(await audit("appointment.cancelled")).toHaveLength(0);
   });
 
-  it("une réservation au salon exige un auteur et l'inscrit au journal", async () => {
-    await expectRefused(book({ source: "salon" }), "author_required");
+  it("sans nom choisi, l'action du salon passe et le journal la signe « Équipe » (R-74, D-135)", async () => {
+    const created = await book();
+    await salonCancelAppointment(t.db, { appointmentId: created.id }, NOW);
+    expect(await status(created.id)).toBe("cancelled_by_salon");
+    const [entry] = await audit("appointment.cancelled");
+    expect(entry).toMatchObject({ actor_type: "staff", actor_id: null });
+  });
+
+  it("une réservation au salon sans nom est inscrite au journal, signée « Équipe » (D-135)", async () => {
+    const anonymous = await book({ source: "salon" });
+    const [entry] = await audit("appointment.created");
+    expect(entry).toMatchObject({ actor_type: "staff", actor_id: null, entity_id: anonymous.id });
+  });
+
+  it("une réservation au salon inscrit son auteur au journal", async () => {
     const created = await book({ source: "salon", createdByStaffId: ENES });
     const [row] =
       await t.sql`select source, created_by_staff_id from appointment where id = ${created.id}`;
@@ -401,8 +410,12 @@ describe("R-33 : le salon modifie à tout moment (jour, heure, coiffeur : D-51)"
       authorStaffId: ENES,
     };
     await expectRefused(
-      salonRescheduleAppointment(t.db, { ...input, authorStaffId: "" }, NOW),
-      "author_required",
+      salonRescheduleAppointment(
+        t.db,
+        { ...input, authorStaffId: "00000000-0000-4000-8000-0000000000ff" },
+        NOW,
+      ),
+      "unknown_author",
     );
     const finished = new Date(paris(TUESDAY, "10:30").getTime() + 1);
     await expectRefused(
@@ -442,12 +455,16 @@ describe("R-51 : un RDV passé est honoré par défaut ; l'équipe signale seule
     expect(await status(id)).toBe("confirmed");
   });
 
-  it("refuse un lapin sans auteur, et sur un RDV annulé", async () => {
+  it("refuse un lapin d'un auteur inconnu, et sur un RDV annulé", async () => {
     await insertAppointment(t.sql, { customerId, staffId: ORHAN, ...past });
     const [{ id }] = await t.sql`select id from appointment`;
     await expectRefused(
-      markNoShow(t.db, { appointmentId: id, authorStaffId: "" }, AFTER),
-      "author_required",
+      markNoShow(
+        t.db,
+        { appointmentId: id, authorStaffId: "00000000-0000-4000-8000-0000000000ff" },
+        AFTER,
+      ),
+      "unknown_author",
     );
     await t.sql`update appointment set status = 'cancelled_by_salon' where id = ${id}`;
     await expectRefused(

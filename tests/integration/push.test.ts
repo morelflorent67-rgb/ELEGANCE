@@ -1,14 +1,19 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { anonymizeCustomer } from "../../src/modules/customers/profile";
-import { cancelAppointment, createAppointment, salonCancelAppointment } from "../../src/modules/booking";
+import {
+  cancelAppointment,
+  changeAppointmentServices,
+  createAppointment,
+  salonCancelAppointment,
+} from "../../src/modules/booking";
 import { processOutbox, type EmailMessage, type EmailTransport } from "../../src/modules/mail";
 import { apnsBody, apnsJwt, apnsResult } from "../../src/modules/push/apns";
 import { registerDevice, unregisterDevice } from "../../src/modules/push/devices";
 import { createFcmTransport, fcmAssertion, fcmBody, fcmResult } from "../../src/modules/push/fcm";
 import { createFakePush, routePush } from "../../src/modules/push/transport";
 import { joinWaitlist, processWaitlist } from "../../src/modules/waitlist";
-import { COUPE, ENES, NOW, ORHAN, connectTestDb, createCustomer, paris } from "./helpers";
+import { COUPE, ENES, NOW, ORHAN, TAILLAGE_BARBE, connectTestDb, createCustomer, paris } from "./helpers";
 
 // R-102, D-124 : les notifications de l'app iPhone. Elles accompagnent les emails (rappel, place libérée, RDV déplacé ou
 // annulé par le salon) : mêmes règles d'abandon et de report, et elles ne remplacent jamais l'email.
@@ -182,6 +187,20 @@ describe("RDV annulé par le salon (R-102)", () => {
     const cancelled = push.sent.filter((s) => s.message.title.startsWith("Rendez-vous annulé"));
     expect(cancelled.map((s) => s.message.title)).toEqual(["Rendez-vous annulé par le salon"]);
     expect(cancelled[0].message.data).toEqual({ kind: "appointment", appointmentId: bySalon.id });
+  });
+});
+
+describe("prestations changées par le salon (R-106, R-102)", () => {
+  it("prévient le client, sans dire que le RDV a été déplacé", async () => {
+    await registerDevice(t.db, customerId, TOKEN_A);
+    const created = await book(paris(SATURDAY, "10:00"));
+    await changeAppointmentServices(t.db, { appointmentId: created.id, serviceIds: [COUPE, TAILLAGE_BARBE] }, NOW);
+    const { push, emails } = await run(NOW);
+    expect(emails.map((e) => e.subject)).toContain("Votre rendez-vous du samedi 7 novembre est modifié");
+    const changed = push.sent.filter((s) => s.message.title === "Rendez-vous modifié par le salon");
+    expect(changed).toHaveLength(1);
+    expect(changed[0].message.body).toContain("Les prestations de votre rendez-vous du samedi 7 novembre à 10:00");
+    expect(push.sent.some((s) => s.message.title === "Rendez-vous déplacé par le salon")).toBe(false);
   });
 });
 

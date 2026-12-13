@@ -62,14 +62,14 @@ export async function getTerminalStatus(
 export interface StartPaymentInput {
   appointmentId: string;
   /** Membre de l'équipe qui encaisse (R-74). */
-  authorStaffId: string;
+  authorStaffId?: string | null;
   /** Adresse publique où le fournisseur rappelle le site avec le résultat. */
   returnUrl: string;
 }
 
 /**
  * R-89 : envoie au terminal le montant de la fiche (le montant corrigé s'il y en a un, sinon le prix de la carte).
- * Refus : `author_required` / `unknown_author`, `appointment_not_found`, `not_modifiable` (lapin, annulé), `not_started`,
+ * Refus : `unknown_author` (auteur facultatif, D-135), `appointment_not_found`, `not_modifiable` (lapin, annulé), `not_started`,
  * `already_paid`, `invalid_amount` (0 € ou plus de 1 000 €), `terminal_not_configured`, `terminal_busy` (un autre
  * encaissement est en cours), `terminal_unavailable` (le fournisseur ne répond pas ou refuse).
  */
@@ -174,7 +174,7 @@ export interface StartWalkInInput {
   /** Coiffeur concerné : le Bilan par membre le compte. */
   staffId: string;
   /** Membre de l'équipe qui encaisse (R-74). */
-  authorStaffId: string;
+  authorStaffId?: string | null;
   amountCents: number;
   /** « Coupe homme + Gel » : facultatif, 60 caractères au plus. */
   label?: string;
@@ -184,7 +184,7 @@ export interface StartWalkInInput {
 /**
  * R-94 : encaissement hors rendez-vous (passage sans RDV, produit, supplément) : un montant libre, le coiffeur concerné,
  * un libellé facultatif, signé d'un prénom (R-74). Même terminal, même file unique, mêmes abandons que R-89 à R-93.
- * Refus : `invalid_amount` (de 1 centime à 1 000 €), `unknown_staff`, `author_required` / `unknown_author`,
+ * Refus : `invalid_amount` (de 1 centime à 1 000 €), `unknown_staff`, `unknown_author` (auteur facultatif, D-135),
  * `terminal_not_configured`, `terminal_busy`, `terminal_unavailable`.
  */
 export async function startWalkInPayment(
@@ -395,7 +395,7 @@ export async function refreshPayment(
 export async function cancelPayment(
   db: Database,
   provider: PaymentProvider,
-  input: { paymentId: string; authorStaffId: string },
+  input: { paymentId: string; authorStaffId?: string | null },
   now: Date = new Date(),
 ): Promise<PaymentView> {
   const authorId = await assertActiveAuthor(db, input.authorStaffId);

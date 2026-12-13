@@ -28,7 +28,6 @@ describe("copies de fichiers du site dans l'app", () => {
 
 /** Codes de refus qui ne peuvent atteindre qu'une personne du salon (tablette, gérant) : l'app ne les voit jamais. */
 const SALON_ONLY = new Set([
-  "author_required",
   "unknown_author",
   "appointment_over",
   "not_started",
@@ -49,6 +48,11 @@ const SALON_ONLY = new Set([
   "already_paid",
   "invalid_pairing",
   "payment_not_found",
+  "payment_pending",
+  "reward_in_use",
+  "overlaps_appointment",
+  "needs_confirmation",
+  "no_app_account",
   "invalid_service",
   "unknown_staff",
   "staff_role_mismatch",

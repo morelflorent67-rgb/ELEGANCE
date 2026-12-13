@@ -79,12 +79,12 @@ function boundsOf(input: AbsenceInput, zone: string): { startsAt: Date; endsAt: 
  * Déclare une absence (R-40) : plus aucun créneau n'est proposé à ce coiffeur pendant ce temps (R-41). Les rendez-vous
  * déjà pris ne bougent pas : ils apparaissent dans la liste « à traiter » (R-42).
  * Refus : `invalid_absence`, `absence_in_past` (déjà terminée), `unknown_staff` (membre inconnu ou retiré),
- * `author_required` / `unknown_author` (R-74).
+ * `unknown_author` (auteur facultatif, D-135) (R-74).
  */
 export async function declareAbsence(
   db: Database,
   input: AbsenceInput,
-  authorStaffId: string,
+  authorStaffId?: string | null,
   now: Date = new Date(),
 ): Promise<{ id: string }> {
   const { timezone } = await loadSettings(db);
@@ -128,7 +128,7 @@ export async function declareAbsence(
 export async function deleteAbsence(
   db: Database,
   absenceId: string,
-  authorStaffId: string,
+  authorStaffId?: string | null,
   now: Date = new Date(),
 ): Promise<void> {
   await db.transaction(async (tx) => {

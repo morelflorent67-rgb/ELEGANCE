@@ -47,6 +47,8 @@ export interface ModificationData extends Recipient {
   logoUrl: string;
   /** Qui a déplacé : le client lui-même (défaut), ou le salon, qui a appelé le client avant (R-63, D-52). */
   changedBy?: "customer" | "salon";
+  /** R-106 : le salon a changé les prestations (même créneau) ; celles d'avant, affichées barrées. */
+  previousServices?: string[] | null;
 }
 
 /**
@@ -56,18 +58,27 @@ export interface ModificationData extends Recipient {
 export function renderModificationEmail(data: ModificationData): RenderedEmail {
   const day = capitalize(formatDayWithYear(data.startsAt));
   const time = formatTime(data.startsAt);
-  const subject = `Votre rendez-vous est déplacé au ${formatDay(data.startsAt)}`;
-  const preheader = `Nouveau créneau : ${time} avec ${data.staffFirstName}`;
+  const servicesChanged = !!data.previousServices && data.previousServices.length > 0;
+  const subject = servicesChanged
+    ? `Votre rendez-vous du ${formatDay(data.startsAt)} est modifié`
+    : `Votre rendez-vous est déplacé au ${formatDay(data.startsAt)}`;
+  const preheader = servicesChanged
+    ? `Même créneau, prestations modifiées : ${data.items.map((i) => i.name).join(", ")}`
+    : `Nouveau créneau : ${time} avec ${data.staffFirstName}`;
   const bySalon = data.changedBy === "salon";
   const noted = bySalon ? "Bonjour" : "C'est noté";
   const greeting = data.firstName ? `${noted}, ${data.firstName}.` : `${noted}.`;
-  const lead = bySalon
-    ? "Suite à notre échange, nous avons déplacé votre rendez-vous. Le précédent créneau est libéré."
-    : "Votre rendez-vous a été déplacé. Le précédent créneau est libéré.";
+  const lead = servicesChanged
+    ? "Suite à notre échange, nous avons modifié les prestations de votre rendez-vous. Le jour et l'heure ne changent pas."
+    : bySalon
+      ? "Suite à notre échange, nous avons déplacé votre rendez-vous. Le précédent créneau est libéré."
+      : "Votre rendez-vous a été déplacé. Le précédent créneau est libéré.";
 
-  const previous = `${capitalize(formatDay(data.previousStartsAt))} · ${formatTime(data.previousStartsAt)}${
-    data.previousStaffFirstName ? ` · avec ${data.previousStaffFirstName}` : ""
-  }`;
+  const previous = servicesChanged
+    ? data.previousServices!.join(", ")
+    : `${capitalize(formatDay(data.previousStartsAt))} · ${formatTime(data.previousStartsAt)}${
+        data.previousStaffFirstName ? ` · avec ${data.previousStaffFirstName}` : ""
+      }`;
 
   const changeText = withoutAccount(data)
     ? `Pour tout changement, appelez le salon : ${SALON.phoneDisplay}. ${NO_ACCOUNT_TEXT}`

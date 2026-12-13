@@ -5,6 +5,7 @@ import { appointment, appointmentItem, customer, staff } from "@/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import { recordAudit } from "@/modules/audit/record";
 import { enqueueEmail } from "@/modules/mail/outbox";
+import { recordSalonNotice } from "@/modules/push/salon-notices";
 import { scheduleReminder } from "@/modules/mail/reminders";
 import { assertActiveAuthor } from "@/modules/staff/team";
 import {
@@ -70,7 +71,7 @@ export async function createAppointment(
   if (forName && forName.length > FOR_NAME_MAX) throw new DomainError("invalid_for_name");
   try {
     return await db.transaction(async (tx) => {
-      // R-74 : une réservation au salon est signée par un membre de l'équipe, choisi sur la tablette.
+      // R-74, D-135 : une réservation au salon est inscrite au journal ; sans nom choisi, elle est signée « Équipe ».
       const authorId =
         input.source === "salon" ? await assertActiveAuthor(tx, input.createdByStaffId) : null;
       const services = await resolveServices(tx, input.serviceIds, input.source);
@@ -179,7 +180,7 @@ export async function createAppointment(
         })),
       );
 
-      if (authorId) {
+      if (input.source === "salon") {
         await recordAudit(
           tx,
           {
@@ -211,6 +212,17 @@ export async function createAppointment(
           startsAt: input.startsAt,
           now,
           reminderHours: settings.reminderHours,
+        });
+      }
+
+      // R-107 : un RDV pris par un client (site, app, place libérée) est annoncé au salon ; pas ceux de la tablette.
+      if (input.source === "online") {
+        await recordSalonNotice(tx, {
+          kind: "booked",
+          appointmentId: created.id,
+          customerId: input.customerId,
+          startsAt: input.startsAt,
+          now,
         });
       }
 

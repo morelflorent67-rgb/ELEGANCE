@@ -8,7 +8,7 @@ import { centsToEuroInput, parseEuros } from "@/lib/money";
 import type { PaymentView } from "@/modules/payments";
 import { teamMessage } from "../../_lib/messages";
 import { cancelPaymentAction, refreshPaymentAction, startWalkInPaymentAction } from "../../actions";
-import { AuthorPicker, type TeamMemberView } from "../_components/author-picker";
+import { StaffPicker, type TeamMemberView } from "../_components/staff-picker";
 
 const POLL_MS = 2500;
 const ghost =
@@ -22,7 +22,7 @@ export interface QuickService {
 
 /**
  * « Encaisser » hors rendez-vous (D-109, R-94) : un pavé numérique pour le montant libre, des raccourcis de la carte qui
- * s'additionnent, le coiffeur concerné (le Bilan par membre en dépend) et le prénom de qui encaisse, puis le terminal.
+ * s'additionnent, le coiffeur concerné (le Bilan par membre en dépend), puis le terminal.
  */
 export function WalkInPayment({
   services,
@@ -34,7 +34,6 @@ export function WalkInPayment({
   const [text, setText] = useState("");
   const [labels, setLabels] = useState<string[]>([]);
   const [staffId, setStaffId] = useState<string | null>(null);
-  const [authorId, setAuthorId] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -70,34 +69,30 @@ export function WalkInPayment({
     clear();
     setPayment(null);
     setStaffId(null);
-    setAuthorId(null);
     setError(null);
   };
 
   const send = () => {
-    if (!cents || !staffId || !authorId) return;
+    if (!cents || !staffId) return;
     startTransition(async () => {
       setError(null);
       const result = await startWalkInPaymentAction({
         staffId,
-        authorId,
         amountCents: cents,
         label: labels.join(" + "),
       });
       if (!result.ok) return setError(teamMessage(result.error));
       setPayment(result.payment);
-      setAuthorId(null);
     });
   };
 
   const cancel = () => {
-    if (!payment || !authorId) return;
+    if (!payment) return;
     startTransition(async () => {
       setError(null);
-      const result = await cancelPaymentAction({ paymentId: payment.id, authorId });
+      const result = await cancelPaymentAction({ paymentId: payment.id });
       if (!result.ok) return setError(teamMessage(result.error));
       setPayment(result.payment);
-      setAuthorId(null);
     });
   };
 
@@ -121,32 +116,29 @@ export function WalkInPayment({
 
   if (waiting && payment) {
     return (
-      <section aria-label="Encaissement en cours" className="flex flex-col gap-3 border border-gold p-5">
+      <section
+        aria-label="Encaissement en cours"
+        className="flex flex-col gap-3 border border-gold p-5"
+      >
         <span role="status" className="text-[18px]">
           En attente du client sur le terminal · {formatPrice(payment.amountCents)}
         </span>
         <p className="text-[13px] leading-normal text-stone">
           Présentez le terminal au client. Le résultat s’affiche ici tout seul.
         </p>
-        <AuthorPicker team={team} value={authorId} onChange={setAuthorId} label="Qui annule ?" />
         {error ? (
           <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
             {error}
           </p>
         ) : null}
-        <button
-          type="button"
-          disabled={pending || !authorId}
-          onClick={cancel}
-          className={ghost}
-        >
+        <button type="button" disabled={pending} onClick={cancel} className={ghost}>
           Annuler sur le terminal
         </button>
       </section>
     );
   }
 
-  const ready = !!cents && !!staffId && !!authorId && !pending;
+  const ready = !!cents && !!staffId && !pending;
   return (
     <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
       <section aria-label="Montant" className="flex flex-col gap-3">
@@ -202,13 +194,12 @@ export function WalkInPayment({
           </div>
         </section>
 
-        <AuthorPicker
+        <StaffPicker
           team={team}
           value={staffId}
           onChange={setStaffId}
           label="Pour quel coiffeur ?"
         />
-        <AuthorPicker team={team} value={authorId} onChange={setAuthorId} label="Qui encaisse ?" />
 
         {payment && (payment.status === "failed" || payment.status === "cancelled") ? (
           <p role="status" className="text-[13px] leading-normal text-brick">

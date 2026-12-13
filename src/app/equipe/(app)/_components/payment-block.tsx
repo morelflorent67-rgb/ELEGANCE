@@ -6,7 +6,6 @@ import { formatPrice } from "@/lib/format";
 import type { PaymentView } from "@/modules/payments";
 import { teamMessage } from "../../_lib/messages";
 import { cancelPaymentAction, refreshPaymentAction, startPaymentAction } from "../../actions";
-import { AuthorPicker, type TeamMemberView } from "./author-picker";
 
 const POLL_MS = 2500;
 const ghost =
@@ -22,7 +21,6 @@ export function PaymentBlock({
   customerFirstName,
   amountCents,
   initial,
-  team,
   onToast,
 }: {
   appointmentId: string;
@@ -30,13 +28,11 @@ export function PaymentBlock({
   /** Montant qui sera envoyé : le montant corrigé s'il y en a un, sinon le prix de la carte. */
   amountCents: number;
   initial: PaymentView | null;
-  team: TeamMemberView[];
   onToast: (message: string | null) => void;
 }) {
   const router = useRouter();
   const [payment, setPayment] = useState<PaymentView | null>(initial);
   const [choosing, setChoosing] = useState(false);
-  const [authorId, setAuthorId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -54,9 +50,7 @@ export function PaymentBlock({
       if (result.payment.status === "pending") return;
       setPayment(result.payment);
       if (result.payment.status === "successful") {
-        onToast(
-          `Encaissé ${formatPrice(result.payment.amountCents)} pour ${customerFirstName}.`,
-        );
+        onToast(`Encaissé ${formatPrice(result.payment.amountCents)} pour ${customerFirstName}.`);
         router.refresh();
       }
     }, POLL_MS);
@@ -67,14 +61,12 @@ export function PaymentBlock({
   }, [waiting, paymentId, customerFirstName, onToast, router]);
 
   const start = () => {
-    if (!authorId) return;
     startTransition(async () => {
       setError(null);
-      const result = await startPaymentAction({ appointmentId, authorId });
+      const result = await startPaymentAction({ appointmentId });
       if (!result.ok) return setError(teamMessage(result.error));
       setPayment(result.payment);
       setChoosing(false);
-      setAuthorId(null);
     });
   };
 
@@ -82,12 +74,9 @@ export function PaymentBlock({
     if (!payment) return;
     startTransition(async () => {
       setError(null);
-      const picked = authorId;
-      if (!picked) return setError(teamMessage("author_required"));
-      const result = await cancelPaymentAction({ paymentId: payment.id, authorId: picked });
+      const result = await cancelPaymentAction({ paymentId: payment.id });
       if (!result.ok) return setError(teamMessage(result.error));
       setPayment(result.payment);
-      setAuthorId(null);
       if (result.payment.status === "successful") router.refresh();
     });
   };
@@ -112,13 +101,12 @@ export function PaymentBlock({
         <p className="text-[13px] leading-normal text-stone">
           Présentez le terminal au client. Le résultat s’affiche ici tout seul.
         </p>
-        <AuthorPicker team={team} value={authorId} onChange={setAuthorId} label="Qui annule ?" />
         {error ? (
           <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
             {error}
           </p>
         ) : null}
-        <button type="button" disabled={pending || !authorId} onClick={cancel} className={ghost}>
+        <button type="button" disabled={pending} onClick={cancel} className={ghost}>
           Annuler sur le terminal
         </button>
       </section>
@@ -131,7 +119,6 @@ export function PaymentBlock({
         <span className="text-[16px]">
           Encaisser {formatPrice(amountCents)} pour {customerFirstName}
         </span>
-        <AuthorPicker team={team} value={authorId} onChange={setAuthorId} label="Qui encaisse ?" />
         {error ? (
           <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
             {error}
@@ -143,7 +130,6 @@ export function PaymentBlock({
             onClick={() => {
               setChoosing(false);
               setError(null);
-              setAuthorId(null);
             }}
             className={ghost}
           >
@@ -151,7 +137,7 @@ export function PaymentBlock({
           </button>
           <button
             type="button"
-            disabled={pending || !authorId}
+            disabled={pending}
             onClick={start}
             className="h-[52px] bg-ivory text-[11px] font-medium uppercase tracking-[0.2em] text-ink disabled:bg-disabled disabled:text-stone-dark"
           >

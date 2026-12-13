@@ -15,7 +15,6 @@ import {
   type SeriesCardView,
   type SeriesPlanView,
 } from "../../actions";
-import { AuthorPicker, type TeamMemberView } from "./author-picker";
 
 // « Répéter ce RDV » et « Prolonger la série » (D-83, D-90), dans la fiche du RDV. L'aperçu vient du serveur à chaque
 // changement : dates retenues avec leur coiffeur, dates sautées avec leur raison (D-71, D-84). Rien n'est réservé avant
@@ -44,7 +43,6 @@ export function SeriesForm({
   appointmentId,
   customerId,
   series,
-  team,
   hasEmail,
   onDone,
   onCancel,
@@ -54,7 +52,6 @@ export function SeriesForm({
   customerId: string;
   /** La série du RDV, pour une prolongation. */
   series: SeriesCardView | null;
-  team: TeamMemberView[];
   hasEmail: boolean;
   onDone: (message: string) => void;
   onCancel: () => void;
@@ -67,7 +64,6 @@ export function SeriesForm({
   const [total, setTotal] = useState(mode === "repeat" ? 6 : 4);
   const [until, setUntil] = useState("");
   const [plan, setPlan] = useState<SeriesPlanView | null>(null);
-  const [authorId, setAuthorId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -131,24 +127,23 @@ export function SeriesForm({
   const okCount = plan?.okCount ?? 0;
   const skipped = plan ? plan.dates.length - okCount : 0;
   // À la création, le RDV de départ compte dans la série mais n'est pas réservé une seconde fois.
-  const canConfirm = !!authorId && !!end && okCount > 0 && !pending;
+  const canConfirm = !!end && okCount > 0 && !pending;
 
   const confirm = () => {
-    if (!authorId || !end) return;
+    if (!end) return;
     setError(null);
     startTransition(async () => {
       const result =
         mode === "repeat"
-          ? await repeatAppointmentAction({ appointmentId, rule, staffId, end, authorId })
-          : await extendSeriesAction({ appointmentId, end, authorId, staffChoice });
+          ? await repeatAppointmentAction({ appointmentId, rule, staffId, end })
+          : await extendSeriesAction({ appointmentId, end, staffChoice });
       if (!result.ok) {
         setError(teamMessage(result.error));
         return;
       }
-      const author = team.find((m) => m.id === authorId)?.firstName ?? "";
       const sautees = result.plan.dates.length - result.plan.okCount;
       onDone(
-        `${mode === "repeat" ? "Série créée" : "Série prolongée"} par ${author} : ${result.created} RDV${
+        `${mode === "repeat" ? "Série créée" : "Série prolongée"} : ${result.created} RDV${
           sautees > 0
             ? `, ${sautees} date${sautees > 1 ? "s" : ""} sautée${sautees > 1 ? "s" : ""}`
             : ""
@@ -334,7 +329,6 @@ export function SeriesForm({
         ) : null}
       </section>
 
-      <AuthorPicker team={team} value={authorId} onChange={setAuthorId} label="Qui réserve ?" />
       {error ? (
         <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
           {error}

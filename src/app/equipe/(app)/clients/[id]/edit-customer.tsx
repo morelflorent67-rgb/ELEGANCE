@@ -3,22 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updateSalonCustomerAction } from "../../../actions";
-import { AuthorPicker, type TeamMemberView } from "../../_components/author-picker";
 import { CustomerForm, type CustomerFields } from "../../_components/customer-form";
 
-/** Correction d'une fiche sans compte par l'équipe (D-76), signée d'un prénom (R-74). */
+/** Correction d'une fiche sans compte par l'équipe (D-76), inscrite au journal (R-74, D-135). */
 export function EditCustomer({
   customerId,
   initial,
-  team,
 }: {
   customerId: string;
   initial: CustomerFields;
-  team: TeamMemberView[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [authorId, setAuthorId] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   if (!open) {
@@ -50,27 +46,13 @@ export function EditCustomer({
         idPrefix="edit-client"
         initial={initial}
         submitLabel="Enregistrer"
-        ready={!!authorId}
-        extra={
-          <AuthorPicker
-            team={team}
-            value={authorId}
-            onChange={setAuthorId}
-            label="Qui corrige ?"
-            columns={4}
-          />
-        }
-        onSubmit={(fields) => updateSalonCustomerAction({ customerId, authorId, fields })}
+        onSubmit={(fields) => updateSalonCustomerAction({ customerId, fields })}
         onDone={() => {
           setOpen(false);
-          setAuthorId(null);
           setSaved(true);
           router.refresh();
         }}
-        onCancel={() => {
-          setOpen(false);
-          setAuthorId(null);
-        }}
+        onCancel={() => setOpen(false)}
       />
     </section>
   );

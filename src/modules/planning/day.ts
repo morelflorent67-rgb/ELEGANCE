@@ -37,7 +37,7 @@ export interface PlanningAppointment {
   phone: string;
   /** « Coupe homme + Taillage barbe » */
   summary: string;
-  items: { name: string; priceCents: number; durationMin: number }[];
+  items: { serviceId: string; name: string; priceCents: number; durationMin: number }[];
   totalPriceCents: number;
   /** Montant encaissé corrigé à la clôture (R-53, R-54), ou null : le prix de la carte. */
   adjustedAmountCents: number | null;
@@ -131,6 +131,7 @@ async function hydrate(
   const items = await db
     .select({
       appointmentId: appointmentItem.appointmentId,
+      serviceId: appointmentItem.serviceId,
       name: appointmentItem.nameSnapshot,
       priceCents: appointmentItem.priceCents,
       durationMin: appointmentItem.durationMin,
@@ -183,7 +184,7 @@ async function hydrate(
       hasEmail: !!row.email,
       phone: row.phone ? formatPhone(row.phone) : "",
       summary: own.map((i) => i.name).join(" + "),
-      items: own.map(({ name, priceCents, durationMin }) => ({ name, priceCents, durationMin })),
+      items: own.map(({ serviceId, name, priceCents, durationMin }) => ({ serviceId, name, priceCents, durationMin })),
       totalPriceCents: own.reduce((sum, i) => sum + i.priceCents, 0),
       adjustedAmountCents: row.adjustedAmountCents,
       durationMinutes: own.reduce((sum, i) => sum + i.durationMin, 0),

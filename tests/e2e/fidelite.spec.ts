@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addAppointment,
   addCustomer,
-  chooseAuthor,
   loginTablet,
   newClient,
   parisIso,
@@ -96,15 +95,13 @@ test.describe("tablette : la coupe offerte", () => {
     return { id, fiche: page.getByRole("complementary") };
   }
 
-  test("R-98 : à 100 points, « Utiliser la coupe offerte » (confirmation + prénom) met le montant à 0", async ({
+  test("R-98 : à 100 points, « Utiliser la coupe offerte » (confirmation) met le montant à 0", async ({
     page,
   }) => {
     tabletOnly(page);
     const { id, fiche } = await openFiche(page, 100);
     await expect(fiche.getByText("100 / 100 points")).toBeVisible(); // le passage en cours ne compte pas
     await fiche.getByRole("button", { name: "Utiliser la coupe offerte" }).click();
-    await expect(fiche.getByRole("button", { name: "Confirmer" })).toBeDisabled();
-    await chooseAuthor(page, "Kaan", "Qui confirme ?");
     await fiche.getByRole("button", { name: "Confirmer" }).click();
     await expect(fiche.getByText("Coupe offerte utilisée")).toBeVisible();
     await expect(fiche.getByText("Rien à encaisser")).toBeVisible();
@@ -120,11 +117,9 @@ test.describe("tablette : la coupe offerte", () => {
     tabletOnly(page);
     const { id, fiche } = await openFiche(page, 100);
     await fiche.getByRole("button", { name: "Utiliser la coupe offerte" }).click();
-    await chooseAuthor(page, "Orhan", "Qui confirme ?");
     await fiche.getByRole("button", { name: "Confirmer" }).click();
     await expect(fiche.getByText("Coupe offerte utilisée")).toBeVisible();
     await fiche.getByRole("button", { name: "Annuler la coupe offerte" }).click();
-    await chooseAuthor(page, "Enes", "Qui confirme ?");
     await fiche.getByRole("button", { name: "Annuler la coupe offerte" }).last().click();
     await expect(fiche.getByRole("button", { name: "Utiliser la coupe offerte" })).toBeVisible();
     const [appt] = await sql`select adjusted_amount_cents from appointment where id = ${id}`;

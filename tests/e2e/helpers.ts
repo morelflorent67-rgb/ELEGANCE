@@ -17,7 +17,7 @@ const seedSql = readFileSync("src/db/seed.sql", "utf8");
 export async function resetData() {
   // Carte, équipe, horaires et réglages aussi : le gérant les modifie (lot 5), chaque test repart des données de départ.
   await sql.unsafe(
-    `truncate loyalty_entry, payment, waitlist_offer, waitlist_entry, appointment_item, appointment, appointment_series, absence, closure, email_outbox, audit_log, customer, auth_user, rate_limit,
+    `truncate salon_notice, loyalty_entry, payment, waitlist_offer, waitlist_entry, appointment_item, appointment, appointment_series, absence, closure, email_outbox, audit_log, customer, auth_user, rate_limit,
               service_staff, service, staff, opening_hours, salon_settings restart identity cascade`,
   );
   await sql.unsafe(seedSql);
@@ -198,7 +198,7 @@ export function pastOpenDay(minDays: number): string {
   return day.toISODate()!;
 }
 
-/** Choisit un nom dans « Qui fait la modification ? » (R-74). */
-export async function chooseAuthor(page: Page, name: string, group = "Qui fait la modification ?") {
+/** Choisit un membre de l'équipe dans un groupe de boutons (« Pour quel coiffeur ? »). */
+export async function pickTeamMember(page: Page, name: string, group: string) {
   await page.getByRole("group", { name: group }).getByRole("button", { name, exact: true }).click();
 }

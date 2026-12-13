@@ -195,12 +195,11 @@ describe("D-76 : l'équipe corrige une fiche sans compte", () => {
     expect(audit.after).toEqual({ changed: ["phone", "email"] });
   });
 
-  it("exige l'auteur (R-74) et refuse une fiche qui a un compte : son titulaire la gère", async () => {
+  it("se corrige sans auteur (D-135) et refuse une fiche qui a un compte : son titulaire la gère", async () => {
     const id = await created();
-    await expectRefused(
-      updateSalonCustomer(t.db, { customerId: id, authorStaffId: null, fields: lina }),
-      "author_required",
-    );
+    await updateSalonCustomer(t.db, { customerId: id, authorStaffId: null, fields: lina });
+    const [audit] = await t.sql`select actor_type, actor_id from audit_log where action = 'customer.updated'`;
+    expect(audit).toEqual({ actor_type: "staff", actor_id: null });
     const account = await createCustomer(t.sql);
     await expectRefused(
       updateSalonCustomer(t.db, { customerId: account, authorStaffId: ORHAN, fields: lina }),

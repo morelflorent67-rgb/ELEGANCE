@@ -250,16 +250,16 @@ describe("R-53, R-54 : ajuster le montant à la clôture", () => {
     expect(row.adjusted_amount_cents).toBeNull();
   });
 
-  it("exige un auteur de l'équipe (R-74)", async () => {
+  it("refuse un auteur inconnu ; sans auteur, la correction est signée « Équipe » (R-74, D-135)", async () => {
     const created = await book("2026-11-07", "10:00");
-    await expectRefused(
-      adjustAppointmentAmount(
-        t.db,
-        { appointmentId: created.id, authorStaffId: "", amountCents: 1000 },
-        SATURDAY_EVENING,
-      ),
-      "author_required",
+    await adjustAppointmentAmount(
+      t.db,
+      { appointmentId: created.id, amountCents: 1000 },
+      SATURDAY_EVENING,
     );
+    const [entry] =
+      await t.sql`select actor_type, actor_id from audit_log where action = 'appointment.amount_adjusted'`;
+    expect(entry).toEqual({ actor_type: "staff", actor_id: null });
     await expectRefused(
       adjustAppointmentAmount(
         t.db,

@@ -35,7 +35,7 @@ export function CustomerForm({
   idPrefix: string;
   initial?: CustomerFields;
   submitLabel: string;
-  /** Sous les champs : par exemple « Qui corrige ? » pour une correction (R-74). */
+  /** Sous les champs : un bloc de plus, au besoin. */
   extra?: ReactNode;
   /** Faux tant qu'il manque autre chose que les champs (l'auteur d'une correction). */
   ready?: boolean;

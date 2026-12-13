@@ -2,7 +2,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   addAppointment,
   addCustomer,
-  chooseAuthor,
   loginTablet,
   openDay,
   parisIso,
@@ -87,8 +86,6 @@ test.describe("R-95 : glisser un RDV à la souris", () => {
       new Date(parisIso(day, "10:00")).toISOString(),
     );
 
-    await expect(dialog.getByRole("button", { name: "Déplacer", exact: true })).toBeDisabled(); // R-74
-    await chooseAuthor(page, "Kaan", "Qui déplace ?");
     await dialog.getByRole("button", { name: "Déplacer", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Rendez-vous de Thomas déplacé à 14:00 avec Enes" }),
@@ -158,7 +155,6 @@ test.describe("R-95 : glisser un RDV à la souris", () => {
   test("R-105 : déposer dans la pause déplace le RDV après confirmation", async ({ page }) => {
     const { id } = await setup(page);
     await mouseDrag(page, block(page, "10:00", "Orhan"), { staff: "Enes", minutesLater: 2 * 60 + 30 });
-    await chooseAuthor(page, "Taha", "Qui déplace ?");
     await page.getByRole("dialog").getByRole("button", { name: /^Déplacer|^Confirmer/ }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const row = await startOf(id);
@@ -251,7 +247,6 @@ test.describe("R-95 : glisser au toucher (appui long)", () => {
     const dialog = page.getByRole("dialog", { name: "Confirmer le déplacement" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("13:00");
-    await chooseAuthor(page, "Orhan", "Qui déplace ?");
     await dialog.getByRole("button", { name: "Déplacer", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "déplacé à 13:00 avec Enes" })).toBeVisible();
     const [enesRow] = await sql`select id from staff where first_name = 'Enes'`;

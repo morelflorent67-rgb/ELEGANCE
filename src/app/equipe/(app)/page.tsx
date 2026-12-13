@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import { parisDate } from "@/lib/format";
 import { loadDayPlanning } from "@/modules/planning";
-import { listActiveStaff } from "@/modules/staff";
+import { loadCatalog } from "@/modules/catalog";
 import { requireStaff } from "../_lib/session";
 import { PlanningBoard } from "./_components/planning-board";
 
@@ -45,9 +45,9 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/equipe">["
   const date = valid ? asked.data : today;
   const selected = idParam.safeParse(query.rdv);
 
-  const [day, team] = await Promise.all([
+  const [day, catalog] = await Promise.all([
     loadDayPlanning(database, date, now),
-    listActiveStaff(database),
+    loadCatalog(database),
   ]);
   const shift = (days: number) =>
     DateTime.fromISO(date, { zone: "Europe/Paris" }).plus({ days }).toISODate()!;
@@ -60,7 +60,7 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/equipe">["
       isToday={date === today}
       prevDate={shift(-1)}
       nextDate={shift(1)}
-      team={team.map((m) => ({ id: m.id, firstName: m.firstName }))}
+      catalog={catalog}
       initialSelectedId={selected.success ? selected.data : null}
     />
   );

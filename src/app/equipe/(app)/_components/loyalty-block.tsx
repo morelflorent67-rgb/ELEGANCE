@@ -6,7 +6,6 @@ import { formatPrice } from "@/lib/format";
 import type { RewardPanel } from "@/modules/loyalty";
 import { teamMessage } from "../../_lib/messages";
 import { cancelRewardAction, fetchRewardPanelAction, redeemRewardAction } from "../../actions";
-import { AuthorPicker, type TeamMemberView } from "./author-picker";
 
 const ghost =
   "h-[52px] border border-line-strong text-[11px] uppercase tracking-[0.2em] text-ivory transition-colors duration-200 hover:bg-graphite-light";
@@ -18,18 +17,15 @@ const ghost =
 export function LoyaltyBlock({
   appointmentId,
   customerFirstName,
-  team,
   onToast,
 }: {
   appointmentId: string;
   customerFirstName: string;
-  team: TeamMemberView[];
   onToast: (message: string | null) => void;
 }) {
   const router = useRouter();
   const [panel, setPanel] = useState<RewardPanel | null>(null);
   const [mode, setMode] = useState<"idle" | "redeem" | "cancel">("idle");
-  const [authorId, setAuthorId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -47,18 +43,16 @@ export function LoyaltyBlock({
 
   const close = () => {
     setMode("idle");
-    setAuthorId(null);
     setError(null);
   };
 
   const run = (kind: "redeem" | "cancel") => {
-    if (!authorId) return;
     startTransition(async () => {
       setError(null);
       const result =
         kind === "redeem"
-          ? await redeemRewardAction({ appointmentId, authorId })
-          : await cancelRewardAction({ appointmentId, authorId });
+          ? await redeemRewardAction({ appointmentId })
+          : await cancelRewardAction({ appointmentId });
       if (!result.ok) return setError(teamMessage(result.error));
       setPanel(result.panel);
       close();
@@ -85,7 +79,6 @@ export function LoyaltyBlock({
             ? `${panel.threshold} points sont débités et ${formatPrice(panel.eligibleCents ?? 0)} sont déduits du montant à encaisser.`
             : `Les ${panel.threshold} points sont rendus et le montant d’avant est rétabli.`}
         </p>
-        <AuthorPicker team={team} value={authorId} onChange={setAuthorId} label="Qui confirme ?" />
         {error ? (
           <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
             {error}
@@ -97,7 +90,7 @@ export function LoyaltyBlock({
           </button>
           <button
             type="button"
-            disabled={pending || !authorId}
+            disabled={pending}
             onClick={() => run(mode)}
             className="h-[52px] bg-ivory text-[11px] font-medium uppercase tracking-[0.2em] text-ink disabled:bg-disabled disabled:text-stone-dark"
           >
@@ -117,10 +110,15 @@ export function LoyaltyBlock({
       {panel.used ? (
         <>
           <p role="status" className="text-[14px] text-ivory">
-            Coupe offerte utilisée{panel.discountCents ? ` · −${formatPrice(panel.discountCents)}` : ""}
+            Coupe offerte utilisée
+            {panel.discountCents ? ` · −${formatPrice(panel.discountCents)}` : ""}
           </p>
           {!panel.paid ? (
-            <button type="button" onClick={() => setMode("cancel")} className="min-h-10 self-start text-[13px] text-ivory-soft underline underline-offset-4">
+            <button
+              type="button"
+              onClick={() => setMode("cancel")}
+              className="min-h-10 self-start text-[13px] text-ivory-soft underline underline-offset-4"
+            >
               Annuler la coupe offerte
             </button>
           ) : null}

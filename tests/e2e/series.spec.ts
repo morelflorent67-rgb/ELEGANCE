@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addAppointment,
   addCustomer,
-  chooseAuthor,
   fillSignUp,
   loginTablet,
   newClient,
@@ -47,7 +46,7 @@ async function addSeries(email: string, day: string, count: number): Promise<str
 }
 
 test.describe("D-83, D-84, D-91 : répéter un RDV depuis sa fiche", () => {
-  test("règle, aperçu avec date sautée, nom, confirmation : la série est posée et marquée ↻", async ({
+  test("règle, aperçu avec date sautée, confirmation : la série est posée et marquée ↻", async ({
     page,
   }) => {
     tabletOnly(page);
@@ -79,11 +78,9 @@ test.describe("D-83, D-84, D-91 : répéter un RDV depuis sa fiche", () => {
     await capture(page, "lot11-repeter-tablette");
 
     const confirm = fiche.getByRole("button", { name: "Confirmer 4 RDV" });
-    await expect(confirm).toBeDisabled(); // R-74 : un nom d'abord
-    await chooseAuthor(page, "Enes", "Qui réserve ?");
     await confirm.click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Série créée par Enes : 4 RDV, 1 date sautée" }),
+      page.getByRole("status").filter({ hasText: "Série créée : 4 RDV, 1 date sautée" }),
     ).toBeVisible();
 
     const rows = await sql`
@@ -146,7 +143,6 @@ test.describe("D-88 : annuler une partie de la série", () => {
     ).toBeVisible();
     await choices.getByRole("radio", { name: "Celui-ci et les suivants (3)" }).click();
     await capture(page, "lot11-annuler-suivants-tablette");
-    await chooseAuthor(page, "Orhan");
     await fiche.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "3 rendez-vous de Thomas annulés" }),
@@ -185,10 +181,9 @@ test.describe("D-90 : prolonger la série", () => {
     await expect(
       fiche.getByRole("region", { name: "Dates de la série" }).getByText("2 RDV seront réservés"),
     ).toBeVisible();
-    await chooseAuthor(page, "Kaan", "Qui réserve ?");
     await fiche.getByRole("button", { name: "Confirmer 2 RDV" }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Série prolongée par Kaan" }),
+      page.getByRole("status").filter({ hasText: "Série prolongée" }),
     ).toBeVisible();
     const rows = await sql`select starts_at from appointment where series_id is not null`;
     expect(rows).toHaveLength(4);

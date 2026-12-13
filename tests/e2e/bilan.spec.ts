@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addAppointment,
   addCustomer,
-  chooseAuthor,
   loginTablet,
   openDay,
   parisIso,
@@ -156,7 +155,7 @@ test.describe("R-53 à R-55 : les chiffres du jour", () => {
 });
 
 test.describe("R-53, R-54 : corriger le montant encaissé", () => {
-  test("toute l'équipe corrige le montant avec son nom ; le bilan et le journal le suivent", async ({
+  test("toute l'équipe corrige le montant ; le bilan et le journal le suivent", async ({
     page,
   }) => {
     tabletOnly(page);
@@ -174,9 +173,6 @@ test.describe("R-53, R-54 : corriger le montant encaissé", () => {
     await fiche.getByRole("button", { name: "Corriger le montant" }).click();
     await expect(fiche.getByLabel("Montant (€)")).toHaveValue("28");
     await fiche.getByLabel("Montant (€)").fill("20,50");
-    // Sans nom, impossible de confirmer (R-74).
-    await expect(page.getByRole("button", { name: "Confirmer", exact: true })).toBeDisabled();
-    await chooseAuthor(page, "Kaan");
     await page.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Montant corrigé pour Thomas : 20,50 €." }),
@@ -201,7 +197,6 @@ test.describe("R-53, R-54 : corriger le montant encaissé", () => {
     await page.goto(`/equipe?jour=${day}&rdv=${id}`);
     await page.getByRole("button", { name: "Corriger le montant encaissé" }).click();
     await page.getByRole("button", { name: "Rétablir le prix de la carte" }).click();
-    await chooseAuthor(page, "Orhan");
     await page.getByRole("button", { name: "Confirmer", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Montant rétabli pour Thomas : 28 €." }),
@@ -222,7 +217,6 @@ test.describe("R-53, R-54 : corriger le montant encaissé", () => {
     const fiche = page.getByRole("complementary");
     await fiche.getByRole("button", { name: "Corriger le montant" }).click();
     await fiche.getByLabel("Montant (€)").fill("vingt");
-    await chooseAuthor(page, "Kaan");
     await expect(page.getByRole("button", { name: "Confirmer", exact: true })).toBeDisabled();
     await fiche.getByLabel("Montant (€)").fill("1 500");
     // Le serveur plafonne à 1 000 € (R-54 : une faute de frappe ne doit pas gonfler le chiffre d'affaires).

@@ -263,7 +263,7 @@ export async function getLoyaltyCard(
 export interface RewardInput {
   appointmentId: string;
   /** Membre de l'équipe qui agit (R-74). */
-  authorStaffId: string;
+  authorStaffId?: string | null;
 }
 
 async function netRedeems(tx: Database, appointmentId: string) {
@@ -301,7 +301,7 @@ async function itemsOf(tx: Database, appointmentId: string) {
 /**
  * R-98, R-99 : utilise la coupe offerte du client sur ce RDV. Débite le seuil de points et baisse le montant à encaisser
  * du prix de la prestation éligible (coupe ou coupe & barbe, au prix le plus élevé s'il y en a deux).
- * Refus : `author_required` / `unknown_author`, `appointment_not_found`, `not_modifiable` (lapin, annulé),
+ * Refus : `unknown_author` (auteur facultatif, D-135), `appointment_not_found`, `not_modifiable` (lapin, annulé),
  * `not_started`, `loyalty_disabled`, `already_paid`, `reward_already_used`, `reward_not_available` (moins de points que
  * le seuil), `no_reward_service` (aucune prestation éligible dans le RDV).
  */

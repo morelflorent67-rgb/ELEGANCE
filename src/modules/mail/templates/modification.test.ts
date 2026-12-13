@@ -96,3 +96,20 @@ describe("email de modification décidée par le salon (R-33, R-63, D-52)", () =
     expect(renderModificationEmail({ ...salon, firstName: null }).html).toContain("Bonjour.");
   });
 });
+
+describe("email de modification des prestations par le salon (R-106)", () => {
+  it("annonce le même créneau et barre les prestations d'avant", () => {
+    const email = renderModificationEmail({
+      ...base,
+      previousStartsAt: base.startsAt,
+      changedBy: "salon",
+      previousServices: ["Coupe homme"],
+    });
+    expect(email.subject).toBe("Votre rendez-vous du mardi 27 octobre est modifié");
+    expect(email.preheader).toBe("Même créneau, prestations modifiées : Coupe & taille de barbe");
+    expect(email.html).toContain("Bonjour, Thomas.");
+    expect(email.html).toContain("nous avons modifié les prestations de votre rendez-vous");
+    expect(email.text).toContain("Avant : Coupe homme");
+    expect(email.text).toContain("- Coupe & taille de barbe · 30 min · 28 €");
+  });
+});

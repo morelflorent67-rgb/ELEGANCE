@@ -70,6 +70,11 @@
 - Même app que l'iPhone (`mobile/`), section `android` de `app.json` ; `mobile/google-services.json` vient de Firebase (projet de FR Services). Notifications : `src/modules/push/fcm.ts` (Firebase Cloud Messaging, sans dépendance), `routePush` choisit Apple ou Google selon `push_device.platform` ; variables `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` dans `deploy/.env`. Tout `Platform.OS === "ios"` de l'app doit penser à Android.
 - Construction : `npx eas-cli build -p android --profile production` (depuis `mobile/`, fichier `.aab`, clé de signature gardée par Expo). Fiche, réponses aux questionnaires et images : `docs/google-play/`.
 
+## Tablette et notifications du salon (lot 35, D-135 à D-138)
+- Plus de « Qui fait la modification ? » (R-74 modifiée) : les actions de la tablette prennent `authorId` facultatif, le journal signe « Équipe » (`actor_id` vide). Ne pas réintroduire de choix de l'auteur.
+- `src/modules/booking/change-services.ts` : « Changer la prestation » (R-106), aperçu puis confirmation des avertissements (`needs_confirmation`). `_components/services-change.tsx`, `service-picker.tsx`, `quick-add-panel.tsx` (ajout rapide en touchant le planning, R-108). Le bouton « Modifier » de la fiche s'appelle « Déplacer ».
+- `src/modules/push/salon-notices.ts` (R-107) : `recordSalonNotice` dans la transaction des actions **du client** seulement (jamais de la tablette) ; `processSalonNotices` (envoi immédiat et cron) aux appareils des comptes `customer.salon_notifications` (case de la fiche client de l'espace gérant, `salon-recipients.ts`). Tests : `tests/integration/salon-notices.test.ts`.
+
 ## Emails et bilan (lot 7)
 - Rappel (R-61, D-59) : `scheduleReminder` (`src/modules/mail/reminders.ts`) le met en file dans la transaction de la réservation et du déplacement ; le programme d'envoi (`worker.ts`) l'abandonne si le RDV est annulé ou déplacé et le repousse (`Defer`) tant qu'il est « à traiter ».
 - Invitation à un avis (R-64, D-58) : `scheduleReviewInvitations` (`mail/review-invitations.ts`), appelée par le cron avant l'envoi. Un seul bouton vers `salon_settings.review_url` (pas de lien, pas d'invitation) ; désabonnement par `/avis/desinscription` (lien signé, `customer.review_opt_out`).

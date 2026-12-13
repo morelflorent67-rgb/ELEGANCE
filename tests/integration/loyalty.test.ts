@@ -202,15 +202,23 @@ describe("R-98, R-99 : la coupe offerte", () => {
     });
   });
 
-  it("refuse sans auteur ou pour un RDV à venir", async () => {
+  it("refuse un auteur inconnu ou un RDV à venir", async () => {
     await giveSolde(100);
     const id = await book([COUPE]);
     await expect(
-      redeemReward(t.db, { appointmentId: id, authorStaffId: "" }, LATER),
-    ).rejects.toMatchObject({ code: "author_required" });
+      redeemReward(t.db, { appointmentId: id, authorStaffId: "00000000-0000-4000-8000-000000000000" }, LATER),
+    ).rejects.toMatchObject({ code: "unknown_author" });
     await expect(
       redeemReward(t.db, { appointmentId: id, authorStaffId: ENES }, paris("2026-11-02", "12:00")),
     ).rejects.toMatchObject({ code: "not_started" });
+  });
+
+  it("sans auteur, la coupe offerte est signée « Équipe » (D-135)", async () => {
+    await giveSolde(100);
+    const id = await book([COUPE]);
+    await redeemReward(t.db, { appointmentId: id }, LATER);
+    const [entry] = await t.sql`select actor_type, actor_id from audit_log where entity_id = ${id} and action like 'loyalty.%'`;
+    expect(entry).toMatchObject({ actor_type: "staff", actor_id: null });
   });
 
   it("une seule coupe offerte par RDV, même à 200 points", async () => {

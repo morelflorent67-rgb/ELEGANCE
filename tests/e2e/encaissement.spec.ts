@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addAppointment,
   addCustomer,
-  chooseAuthor,
+  pickTeamMember,
   loginTablet,
   openDay,
   parisIso,
@@ -43,9 +43,6 @@ test.describe("R-89 à R-93 : encaisser depuis la fiche", () => {
   }) => {
     const { id, fiche } = await openFiche(page);
     await fiche.getByRole("button", { name: "Encaisser · 28 €" }).click();
-    // Sans nom, impossible d'envoyer (R-74).
-    await expect(fiche.getByRole("button", { name: "Envoyer au terminal" })).toBeDisabled();
-    await chooseAuthor(page, "Kaan", "Qui encaisse ?");
     await fiche.getByRole("button", { name: "Envoyer au terminal" }).click();
     await expect(fiche.getByText("En attente du client sur le terminal · 28 €")).toBeVisible();
 
@@ -71,7 +68,6 @@ test.describe("R-89 à R-93 : encaisser depuis la fiche", () => {
   }) => {
     const { id, fiche } = await openFiche(page);
     await fiche.getByRole("button", { name: "Encaisser · 28 €" }).click();
-    await chooseAuthor(page, "Orhan", "Qui encaisse ?");
     await fiche.getByRole("button", { name: "Envoyer au terminal" }).click();
     await expect(fiche.getByText("En attente du client sur le terminal")).toBeVisible();
 
@@ -85,12 +81,9 @@ test.describe("R-89 à R-93 : encaisser depuis la fiche", () => {
   test("annuler sur le terminal clôt l'encaissement", async ({ page }) => {
     const { fiche } = await openFiche(page);
     await fiche.getByRole("button", { name: "Encaisser · 28 €" }).click();
-    await chooseAuthor(page, "Enes", "Qui encaisse ?");
     await fiche.getByRole("button", { name: "Envoyer au terminal" }).click();
     await expect(fiche.getByText("En attente du client sur le terminal")).toBeVisible();
 
-    await expect(fiche.getByRole("button", { name: "Annuler sur le terminal" })).toBeDisabled();
-    await chooseAuthor(page, "Kaan", "Qui annule ?");
     await fiche.getByRole("button", { name: "Annuler sur le terminal" }).click();
     await expect(fiche.getByText("Encaissement annulé")).toBeVisible();
     const [row] = await sql`select status from payment`;
@@ -101,7 +94,6 @@ test.describe("R-89 à R-93 : encaisser depuis la fiche", () => {
     const { id, fiche } = await openFiche(page);
     await request.post("/api/e2e/payment", { data: { action: "offline", value: true } });
     await fiche.getByRole("button", { name: "Encaisser · 28 €" }).click();
-    await chooseAuthor(page, "Kaan", "Qui encaisse ?");
     await fiche.getByRole("button", { name: "Envoyer au terminal" }).click();
     await expect(fiche.getByRole("alert")).toContainText("Le terminal ne répond pas");
     const [row] = await sql`select adjusted_amount_cents from appointment where id = ${id}`;
@@ -112,7 +104,6 @@ test.describe("R-89 à R-93 : encaisser depuis la fiche", () => {
     await sql`update salon_settings set payment_merchant_code = null, payment_reader_id = null`;
     const { fiche } = await openFiche(page);
     await fiche.getByRole("button", { name: "Encaisser · 28 €" }).click();
-    await chooseAuthor(page, "Kaan", "Qui encaisse ?");
     await fiche.getByRole("button", { name: "Envoyer au terminal" }).click();
     await expect(fiche.getByRole("alert")).toContainText("pas encore relié");
   });
@@ -151,7 +142,6 @@ test.describe("R-91 : le rappel de SumUp", () => {
   }) => {
     const { id, fiche } = await openFiche(page);
     await fiche.getByRole("button", { name: "Encaisser · 28 €" }).click();
-    await chooseAuthor(page, "Kaan", "Qui encaisse ?");
     await fiche.getByRole("button", { name: "Envoyer au terminal" }).click();
     await expect(fiche.getByText("En attente du client sur le terminal")).toBeVisible();
     const [pending] = await sql`select provider_reference from payment`;
@@ -197,10 +187,8 @@ test.describe("R-94 : encaisser hors rendez-vous", () => {
     await expect(amount(page)).toContainText("23,5 €");
 
     const send = page.getByRole("button", { name: /^Envoyer au terminal/ });
-    await expect(send).toBeDisabled(); // ni coiffeur ni prénom (R-74)
-    await chooseAuthor(page, "Enes", "Pour quel coiffeur ?");
-    await expect(send).toBeDisabled();
-    await chooseAuthor(page, "Kaan", "Qui encaisse ?");
+    await expect(send).toBeDisabled(); // pas encore de coiffeur (R-94)
+    await pickTeamMember(page, "Enes", "Pour quel coiffeur ?");
     await expect(send).toBeEnabled();
     await send.click();
     await expect(page.getByText("En attente du client sur le terminal · 23,50 €")).toBeVisible();
@@ -228,8 +216,7 @@ test.describe("R-94 : encaisser hors rendez-vous", () => {
     await loginTablet(page);
     await page.goto("/equipe/encaisser");
     await page.getByRole("button", { name: /^Coupe homme/ }).click();
-    await chooseAuthor(page, "Orhan", "Pour quel coiffeur ?");
-    await chooseAuthor(page, "Kaan", "Qui encaisse ?");
+    await pickTeamMember(page, "Orhan", "Pour quel coiffeur ?");
     await page.getByRole("button", { name: /^Envoyer au terminal/ }).click();
     await expect(page.getByText("En attente du client sur le terminal")).toBeVisible();
     await request.post("/api/e2e/payment", { data: { action: "complete", status: "failed" } });
@@ -245,12 +232,9 @@ test.describe("R-94 : encaisser hors rendez-vous", () => {
     await page.getByRole("button", { name: "Tout effacer" }).click();
     await expect(amount(page)).toContainText("0 €");
     await page.getByRole("button", { name: /^Coupe homme/ }).click();
-    await chooseAuthor(page, "Taha", "Pour quel coiffeur ?");
-    await chooseAuthor(page, "Kaan", "Qui encaisse ?");
+    await pickTeamMember(page, "Taha", "Pour quel coiffeur ?");
     await page.getByRole("button", { name: /^Envoyer au terminal/ }).click();
     await expect(page.getByText("En attente du client sur le terminal")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Annuler sur le terminal" })).toBeDisabled();
-    await chooseAuthor(page, "Kaan", "Qui annule ?");
     await page.getByRole("button", { name: "Annuler sur le terminal" }).click();
     await expect(page.getByText("Encaissement annulé")).toBeVisible();
     const [row] = await sql`select status from payment`;
@@ -262,8 +246,7 @@ test.describe("R-94 : encaisser hors rendez-vous", () => {
     await loginTablet(page);
     await page.goto("/equipe/encaisser");
     await page.getByRole("button", { name: /^Coupe homme/ }).click();
-    await chooseAuthor(page, "Orhan", "Pour quel coiffeur ?");
-    await chooseAuthor(page, "Kaan", "Qui encaisse ?");
+    await pickTeamMember(page, "Orhan", "Pour quel coiffeur ?");
     await page.getByRole("button", { name: /^Envoyer au terminal/ }).click();
     await expect(page.locator("p[role=alert]")).toContainText("pas encore relié");
   });

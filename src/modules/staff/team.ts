@@ -19,14 +19,15 @@ export async function listActiveStaff(db: Database): Promise<TeamMember[]> {
 }
 
 /**
- * R-74 : l'auteur d'une action du salon est un membre actif de l'équipe, choisi sur la tablette.
- * Refus : `author_required` (aucun nom) ou `unknown_author` (inconnu ou désactivé).
+ * R-74 (modifiée au lot 35, D-135) : la tablette ne demande plus « Qui fait la modification ? ». Une action du salon
+ * sans auteur est signée « Équipe » (null). Un auteur donné (scripts, anciens appels) doit rester un membre actif :
+ * refus `unknown_author` sinon.
  */
 export async function assertActiveAuthor(
   db: Database,
   authorId: string | undefined | null,
-): Promise<string> {
-  if (!authorId) throw new DomainError("author_required");
+): Promise<string | null> {
+  if (!authorId) return null;
   const [member] = await db
     .select({ id: staff.id })
     .from(staff)

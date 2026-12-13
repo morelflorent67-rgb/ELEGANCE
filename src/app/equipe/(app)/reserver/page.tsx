@@ -8,7 +8,6 @@ import { loadRepeatSource } from "@/modules/appointments/queries";
 import { loadSettings } from "@/modules/availability";
 import { loadCatalog } from "@/modules/catalog";
 import { loadCustomerFile } from "@/modules/customers/staff-view";
-import { listActiveStaff } from "@/modules/staff";
 import { requireStaff } from "../../_lib/session";
 import { ReserveFlow, type ClientView } from "./reserve-flow";
 
@@ -45,11 +44,7 @@ async function Reserve({
   const database = db();
   const now = new Date();
 
-  const [catalog, team, settings] = await Promise.all([
-    loadCatalog(database),
-    listActiveStaff(database),
-    loadSettings(database),
-  ]);
+  const [catalog, settings] = await Promise.all([loadCatalog(database), loadSettings(database)]);
 
   // « Réserver pour ce client » depuis sa fiche : le client est déjà choisi.
   let client: ClientView | null = null;
@@ -91,7 +86,6 @@ async function Reserve({
       // Une fiche choisie par lien (« Choisir cette fiche ») repart d'un parcours neuf.
       key={`${client?.id ?? "nouveau"}:${source ? from.data : ""}:${day.success ? day.data : ""}`}
       catalog={catalog}
-      team={team.map((m) => ({ id: m.id, firstName: m.firstName }))}
       today={parisDate(now)}
       maxUpcoming={settings.maxUpcomingPerCustomer}
       initialClient={client}
