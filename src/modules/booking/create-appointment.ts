@@ -33,6 +33,8 @@ export interface CreateAppointmentInput {
   createdByStaffId?: string;
   /** D-100 : la place gardée (offre de la liste d'attente) que ce RDV prend ; elle ne se bloque pas elle-même. */
   holdOfferId?: string;
+  /** R-109 : réservation d'un client faite dans l'app (sinon le site ; la liste d'attente se déduit de `holdOfferId`). */
+  channel?: "site" | "app";
 }
 
 export interface CreatedAppointment {
@@ -222,6 +224,7 @@ export async function createAppointment(
           appointmentId: created.id,
           customerId: input.customerId,
           startsAt: input.startsAt,
+          channel: input.holdOfferId ? "waitlist" : (input.channel ?? "site"),
           now,
         });
       }

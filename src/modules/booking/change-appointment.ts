@@ -130,7 +130,7 @@ export async function loadChangeableAppointment(
 /** Annule le RDV d'un client (R-30). Rejouer l'annulation d'un RDV déjà annulé ne fait rien de plus : pas de second email. */
 export async function cancelAppointment(
   db: Database,
-  input: { customerId: string; appointmentId: string },
+  input: { customerId: string; appointmentId: string; channel?: "site" | "app" },
   now: Date = new Date(),
 ): Promise<{ alreadyCancelled: boolean }> {
   return db.transaction(async (tx) => {
@@ -176,6 +176,7 @@ export async function cancelAppointment(
       appointmentId: row.id,
       customerId: input.customerId,
       startsAt: row.startsAt,
+      channel: input.channel ?? "site",
       now,
     });
     return { alreadyCancelled: false };
@@ -188,6 +189,8 @@ export interface RescheduleInput {
   /** Un coiffeur précis, ou « any » pour « Sans préférence » (R-20). */
   staffId: string | "any";
   startsAt: Date;
+  /** R-109 : d'où vient le déplacement (le site par défaut). */
+  channel?: "site" | "app";
 }
 
 export interface RescheduledAppointment {
@@ -381,6 +384,7 @@ export async function rescheduleAppointment(
           customerId: input.customerId,
           startsAt: moved.startsAt,
           previousStartsAt: row.startsAt,
+          channel: input.channel ?? "site",
           now,
         });
       }

@@ -169,6 +169,13 @@
       "when": 1797153504226,
       "tag": "0023_salon_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797175614539,
+      "tag": "0024_salon_activity",
+      "breakpoints": true
     }
   ]
 }

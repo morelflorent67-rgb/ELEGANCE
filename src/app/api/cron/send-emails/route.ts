@@ -9,6 +9,7 @@ import { scheduleReviewInvitations } from "@/modules/mail/review-invitations";
 import { transportFromEnv } from "@/modules/mail/transport-from-env";
 import { scheduleWinbackEmails } from "@/modules/mail/winback";
 import { pushFromEnv } from "@/modules/push/from-env";
+import { purgeSalonActivity } from "@/modules/push/salon-activity";
 import { processSalonNotices } from "@/modules/push/salon-notices";
 import { processWaitlist } from "@/modules/waitlist";
 
@@ -29,6 +30,8 @@ export async function GET(request: Request) {
   // Fiches inactives depuis 3 ans (R-101) : une fois par jour, le cron passe chaque minute.
   const daily = await hitRateLimit(database, "purge-inactive-customers", { limit: 1, windowSeconds: 86_400 });
   const inactive = daily.allowed ? await purgeInactiveCustomers(database, getAuthDriver()) : { purged: 0 };
+  // R-109 : l'historique « Activité » de la tablette garde 60 jours.
+  const activityPurged = daily.allowed ? await purgeSalonActivity(database) : 0;
   const result = await processOutbox(database, {
     transport: transportFromEnv(),
     baseUrl: siteUrl(),
@@ -44,6 +47,7 @@ export async function GET(request: Request) {
     reviewInvitations,
     winback,
     inactivePurged: inactive.purged,
+    activityPurged,
     waitlistOffers: waitlist.offers.length,
     waitlistExpired: waitlist.expired,
   });

@@ -964,3 +964,42 @@ test.describe("R-107 : le gérant choisit qui reçoit les notifications du salon
     expect(row.salon_notifications).toBe(true);
   });
 });
+
+test.describe("R-109 : l'onglet « Activité » de la tablette", () => {
+  test("la pastille compte les actions des clients ; l'onglet les liste et les marque vues ; une ligne ouvre le RDV", async ({
+    page,
+  }) => {
+    const day = openDay(3);
+    const julie = await addCustomer("Julie", "Kern");
+    const id = await addAppointment(julie.email, { startsAt: parisIso(day, "10:00"), staff: "Orhan" });
+    await sql`insert into salon_notice (kind, appointment_id, starts_at, channel, created_at)
+              values ('booked', ${id}, ${parisIso(day, "10:00")}, 'app', now())`;
+
+    await loginTablet(page);
+    const tab = page.getByRole("link", { name: /Activité/ }).filter({ visible: true });
+    await expect(tab.getByRole("status", { name: "1 nouvelle activité" })).toBeVisible();
+
+    await tab.click();
+    await expect(page).toHaveURL(/\/equipe\/activite$/);
+    const entry = page.getByRole("link", { name: /Julie Kern a pris RDV le/ }).filter({ visible: true });
+    await expect(entry).toBeVisible();
+    await expect(entry).toContainText("App");
+    await expect(entry).toContainText("Nouveau");
+    await expect(entry).toContainText("Coupe homme");
+    await expect(tab.getByRole("status")).toHaveCount(0);
+    await expect
+      .poll(async () => (await sql`select seen_at from salon_notice`)[0].seen_at)
+      .not.toBeNull();
+
+    await entry.click();
+    await expect(page).toHaveURL(new RegExp(`/equipe\\?jour=${day}&rdv=${id}$`));
+  });
+
+  test("sans action des clients, l'onglet le dit", async ({ page }) => {
+    await loginTablet(page);
+    await page.goto("/equipe/activite");
+    await expect(
+      page.getByText("Aucune activité des clients depuis 60 jours.").filter({ visible: true }),
+    ).toBeVisible();
+  });
+});

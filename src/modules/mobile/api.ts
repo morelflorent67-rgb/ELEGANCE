@@ -394,6 +394,7 @@ export function createMobileApi(env: MobileEnv) {
             staffId: parsed.data.staffId,
             startsAt: new Date(parsed.data.startsAt),
             source: "online",
+            channel: "app",
             ...(note ? { note } : {}),
             ...(forName ? { forName } : {}),
           },
@@ -489,6 +490,7 @@ export function createMobileApi(env: MobileEnv) {
             appointmentId: parsed.data.appointmentId,
             staffId: parsed.data.staffId,
             startsAt: new Date(parsed.data.startsAt),
+            channel: "app",
           },
           now(),
         );
@@ -505,7 +507,11 @@ export function createMobileApi(env: MobileEnv) {
         if (!id.success) return INVALID;
         const refused = await limited(`change:customer:${customer.id}`, 20, 900);
         if (refused) return refused;
-        const result = await cancelAppointment(db, { customerId: customer.id, appointmentId: id.data }, now());
+        const result = await cancelAppointment(
+          db,
+          { customerId: customer.id, appointmentId: id.data, channel: "app" },
+          now(),
+        );
         if (!result.alreadyCancelled) {
           sendEmails(id.data);
           wake(); // D-100 : la place libérée est proposée à la liste d'attente

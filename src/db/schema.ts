@@ -605,6 +605,8 @@ export const pushDevice = pgTable(
 
 /** R-107 : ce qu'un client vient de faire sur son RDV, à annoncer au salon. */
 export const salonNoticeKind = pgEnum("salon_notice_kind", ["booked", "moved", "cancelled"]);
+/** R-109 : d'où vient l'action du client (site, app, place libérée de la liste d'attente). */
+export const salonNoticeChannel = pgEnum("salon_notice_channel", ["site", "app", "waitlist"]);
 
 /**
  * Avis au salon (R-107, D-138) : une ligne par action d'un client (réservation, déplacement, annulation), écrite dans la
@@ -625,6 +627,13 @@ export const salonNotice = pgTable(
     createdAt: instant("created_at").notNull().defaultNow(),
     /** Pris par le programme d'envoi (envoyé, ou trop ancien pour l'être). */
     sentAt: instant("sent_at"),
+    /** R-109 : d'où vient l'action. */
+    channel: salonNoticeChannel("channel").notNull().default("site"),
+    /** R-109 : vu à la tablette (onglet « Activité ») ; vide = nouveau, compté dans la pastille. */
+    seenAt: instant("seen_at"),
   },
-  (t) => [index("salon_notice_pending_idx").on(t.createdAt).where(sql`${t.sentAt} is null`)],
+  (t) => [
+    index("salon_notice_pending_idx").on(t.createdAt).where(sql`${t.sentAt} is null`),
+    index("salon_notice_created_idx").on(t.createdAt),
+  ],
 );

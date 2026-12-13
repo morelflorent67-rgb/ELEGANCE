@@ -103,6 +103,7 @@ import { paymentProviderFromEnv, webhookUrl } from "@/modules/payments/from-env"
 import { sendEmailsForAppointment } from "@/modules/mail/send-now";
 import { wakeWaitlist } from "@/modules/waitlist/run";
 import { setSalonNotifications } from "@/modules/push/salon-recipients";
+import { countUnseenSalonActivity, markSalonActivitySeen } from "@/modules/push/salon-activity";
 import { hitRateLimit } from "@/modules/security/rate-limit";
 import { VITRINE_TAG } from "@/modules/vitrine/tag";
 import { loginStaff, currentStaffUser, listActiveStaff } from "@/modules/staff";
@@ -1160,6 +1161,21 @@ export async function setSalonNotificationsAction(input: unknown): Promise<TeamR
       enabled: parsed.data.enabled,
       actorId: user.id,
     });
+    return { ok: true };
+  });
+}
+
+/** R-109 : nombre d'actions des clients pas encore vues (pastille de l'onglet « Activité », relue chaque minute). */
+export async function unseenActivityCountAction(): Promise<TeamResult<{ count: number }>> {
+  return asStaff(async () => ({ ok: true, count: await countUnseenSalonActivity(db()) }));
+}
+
+/** R-109 : l'onglet « Activité » a été lu jusqu'à cet avis (le plus récent affiché). */
+export async function markActivitySeenAction(input: unknown): Promise<TeamResult> {
+  const parsed = z.object({ upTo: isoInstant }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  return asStaff(async () => {
+    await markSalonActivitySeen(db(), new Date(parsed.data.upTo));
     return { ok: true };
   });
 }

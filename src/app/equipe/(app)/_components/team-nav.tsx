@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { logoutStaffAction } from "../../actions";
+import { logoutStaffAction, unseenActivityCountAction } from "../../actions";
 import { TabletLogo } from "@/components/ui";
 
 const icon = (children: ReactNode) => (
@@ -29,6 +29,17 @@ const ITEMS = [
       <>
         <rect x="3" y="5" width="18" height="16" />
         <path d="M3 10h18M8 3v4M16 3v4" />
+      </>,
+    ),
+  },
+  {
+    href: "/equipe/activite",
+    label: "Activité",
+    match: (p: string) => p.startsWith("/equipe/activite"),
+    icon: icon(
+      <>
+        <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+        <path d="M10 21h4" />
       </>,
     ),
   },
@@ -94,9 +105,60 @@ function Clock() {
 const tab =
   "flex h-[72px] w-14 shrink-0 flex-col md:w-[76px] items-center justify-center gap-1.5 text-[11px] no-underline";
 
-/** `toHandle` : rendez-vous à traiter (absence, fermeture…), affiché en pastille sur « Absences » (R-42). */
-export function TeamNav({ toHandle = 0 }: { toHandle?: number }) {
+/** Événement envoyé par l'onglet « Activité » une fois lu : la pastille s'efface sans attendre. */
+export const ACTIVITY_SEEN_EVENT = "elegance:activity-seen";
+
+/** Relecture de la pastille « Activité » : une réservation d'un client y apparaît dans la minute (R-109). */
+const ACTIVITY_POLL_MS = 60_000;
+
+function useUnseenActivity(initial: number, onActivityPage: boolean): number {
+  const [count, setCount] = useState(initial);
+  // Le serveur a relu le compte (navigation, rafraîchissement) : il fait foi.
+  const [lastInitial, setLastInitial] = useState(initial);
+  if (initial !== lastInitial) {
+    setLastInitial(initial);
+    setCount(initial);
+  }
+  useEffect(() => {
+    let alive = true;
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      const result = await unseenActivityCountAction().catch(() => null);
+      if (alive && result?.ok) setCount(result.count);
+    };
+    const timer = setInterval(refresh, ACTIVITY_POLL_MS);
+    const seen = () => setCount(0);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener(ACTIVITY_SEEN_EVENT, seen);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener(ACTIVITY_SEEN_EVENT, seen);
+    };
+  }, []);
+  return onActivityPage ? 0 : count;
+}
+
+function Badge({ count, label }: { count: number; label: string }) {
+  return (
+    <span
+      role="status"
+      aria-label={label}
+      className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center bg-brick px-1 text-[11px] font-medium leading-none text-ink"
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+/**
+ * `toHandle` : rendez-vous à traiter (absence, fermeture…), affiché en pastille sur « Absences » (R-42).
+ * `unseen` : actions des clients pas encore vues, en pastille sur « Activité » (R-109).
+ */
+export function TeamNav({ toHandle = 0, unseen = 0 }: { toHandle?: number; unseen?: number }) {
   const pathname = usePathname();
+  const unseenActivity = useUnseenActivity(unseen, pathname.startsWith("/equipe/activite"));
   return (
     <nav
       aria-label="Navigation du salon"
@@ -117,13 +179,13 @@ export function TeamNav({ toHandle = 0 }: { toHandle?: number }) {
             <span className="relative flex">
               {item.icon}
               {item.label === "Absences" && toHandle > 0 ? (
-                <span
-                  role="status"
-                  aria-label={`${toHandle} rendez-vous à traiter`}
-                  className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center bg-brick px-1 text-[11px] font-medium leading-none text-ink"
-                >
-                  {toHandle}
-                </span>
+                <Badge count={toHandle} label={`${toHandle} rendez-vous à traiter`} />
+              ) : null}
+              {item.label === "Activité" && unseenActivity > 0 ? (
+                <Badge
+                  count={unseenActivity}
+                  label={`${unseenActivity} nouvelle${unseenActivity > 1 ? "s" : ""} activité${unseenActivity > 1 ? "s" : ""}`}
+                />
               ) : null}
             </span>
             {item.label}

@@ -9,6 +9,8 @@ import type { PushDevice, PushMessage, PushTransport } from "./transport";
 // rien. L'avis s'écrit dans la transaction de l'action ; l'envoi se fait juste après, ou au passage suivant du cron.
 
 export type SalonNoticeKind = "booked" | "moved" | "cancelled";
+/** R-109 : d'où vient l'action du client. */
+export type SalonNoticeChannel = "site" | "app" | "waitlist";
 
 /** Au-delà, un avis resté en attente (panne, clés absentes) n'est plus envoyé : il ne dirait plus rien d'utile. */
 const MAX_AGE_MS = 2 * 3_600_000;
@@ -22,6 +24,7 @@ export async function recordSalonNotice(
     customerId: string;
     startsAt: Date;
     previousStartsAt?: Date;
+    channel?: SalonNoticeChannel;
     now: Date;
   },
 ): Promise<void> {
@@ -35,6 +38,7 @@ export async function recordSalonNotice(
     appointmentId: input.appointmentId,
     startsAt: input.startsAt,
     previousStartsAt: input.previousStartsAt ?? null,
+    channel: input.channel ?? "site",
     createdAt: input.now,
   });
 }
