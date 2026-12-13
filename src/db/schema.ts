@@ -234,6 +234,11 @@ export const customer = pgTable(
     referredByCustomerId: uuid("referred_by_customer_id").references((): AnyPgColumn => customer.id),
     referredAt: instant("referred_at"),
     anonymizedAt: instant("anonymized_at"),
+    /**
+     * R-107 (lot 35, D-138) : ce compte reçoit dans l'app les notifications du salon (RDV pris, déplacés ou annulés par
+     * les clients). Coché par le gérant, sur la fiche du client ; rien ne change dans l'app.
+     */
+    salonNotifications: boolean("salon_notifications").notNull().default(false),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -274,9 +279,8 @@ export const appointmentSeries = pgTable(
     staffId: uuid("staff_id").references(() => staff.id),
     /** Dernière date de la règle déjà examinée (posée ou sautée) : la prolongation reprend après (D-90). */
     lastPlannedOn: date("last_planned_on", { mode: "string" }).notNull(),
-    createdByStaffId: uuid("created_by_staff_id")
-      .notNull()
-      .references(() => staff.id),
+    /** Qui a créé la série ; vide = « Équipe » (D-135, la tablette ne demande plus le nom). */
+    createdByStaffId: uuid("created_by_staff_id").references(() => staff.id),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -451,9 +455,8 @@ export const payment = pgTable(
     /** Identifiant de la transaction côté SumUp (client_transaction_id), connu une fois le terminal joint. */
     providerReference: text("provider_reference"),
     failureReason: text("failure_reason"),
-    startedByStaffId: uuid("started_by_staff_id")
-      .notNull()
-      .references(() => staff.id),
+    /** Qui a lancé l'encaissement ; vide = « Équipe » (D-135). */
+    startedByStaffId: uuid("started_by_staff_id").references(() => staff.id),
     createdAt: instant("created_at").notNull().defaultNow(),
     completedAt: instant("completed_at"),
   },
@@ -598,4 +601,30 @@ export const pushDevice = pgTable(
     index("push_device_customer_idx").on(t.customerId),
     check("push_device_platform_check", sql`${t.platform} in ('ios', 'android')`),
   ],
+);
+
+/** R-107 : ce qu'un client vient de faire sur son RDV, à annoncer au salon. */
+export const salonNoticeKind = pgEnum("salon_notice_kind", ["booked", "moved", "cancelled"]);
+
+/**
+ * Avis au salon (R-107, D-138) : une ligne par action d'un client (réservation, déplacement, annulation), écrite dans la
+ * transaction de l'action. Le programme d'envoi la prend une seule fois (`sent_at`) et la pousse aux appareils des comptes
+ * marqués `salon_notifications`. Les heures sont celles de l'action : le texte reste juste si le RDV bouge encore.
+ */
+export const salonNotice = pgTable(
+  "salon_notice",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: salonNoticeKind("kind").notNull(),
+    appointmentId: uuid("appointment_id")
+      .notNull()
+      .references(() => appointment.id, { onDelete: "cascade" }),
+    startsAt: instant("starts_at").notNull(),
+    /** Déplacement : l'ancien créneau. */
+    previousStartsAt: instant("previous_starts_at"),
+    createdAt: instant("created_at").notNull().defaultNow(),
+    /** Pris par le programme d'envoi (envoyé, ou trop ancien pour l'être). */
+    sentAt: instant("sent_at"),
+  },
+  (t) => [index("salon_notice_pending_idx").on(t.createdAt).where(sql`${t.sentAt} is null`)],
 );

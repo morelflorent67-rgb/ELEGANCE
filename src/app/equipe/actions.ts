@@ -25,7 +25,10 @@ import {
 } from "@/modules/availability";
 import {
   adjustAppointmentAmount,
+  changeAppointmentServices,
   createAppointment,
+  previewServiceChange,
+  type ServiceChangeWarning,
   extendSeries,
   loadSalonMovable,
   loadSeriesView,
@@ -99,6 +102,7 @@ import {
 import { paymentProviderFromEnv, webhookUrl } from "@/modules/payments/from-env";
 import { sendEmailsForAppointment } from "@/modules/mail/send-now";
 import { wakeWaitlist } from "@/modules/waitlist/run";
+import { setSalonNotifications } from "@/modules/push/salon-recipients";
 import { hitRateLimit } from "@/modules/security/rate-limit";
 import { VITRINE_TAG } from "@/modules/vitrine/tag";
 import { loginStaff, currentStaffUser, listActiveStaff } from "@/modules/staff";
@@ -283,7 +287,7 @@ export async function updateSalonCustomerAction(
   input: unknown,
 ): Promise<TeamResult<{ result: CustomerFormResult }>> {
   const parsed = z
-    .object({ customerId: uuid, authorId: z.string(), fields: customerFields })
+    .object({ customerId: uuid, authorId: z.string().optional(), fields: customerFields })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff<{ result: CustomerFormResult }>(async () => {
@@ -425,7 +429,7 @@ export async function createSalonAppointment(
       serviceIds,
       staffId,
       startsAt: isoInstant,
-      authorId: z.string(),
+      authorId: z.string().optional(),
       forName: z.string().max(200).optional(),
     })
     .safeParse(input);
@@ -446,6 +450,35 @@ export async function createSalonAppointment(
 }
 
 /**
+ * Ajout rapide depuis le planning (D-137) : la case touchée donne le coiffeur, le jour et l'heure de Paris ; le reste
+ * suit la réservation au salon (mêmes contrôles côté serveur, R-26).
+ */
+export async function quickBookAction(
+  input: unknown,
+): Promise<TeamResult<{ appointmentId: string; startsAtIso: string }>> {
+  const parsed = z
+    .object({
+      customerId: uuid,
+      serviceIds,
+      staffId: uuid,
+      date: isoDate,
+      minute: z.number().int().min(0).max(24 * 60 - 1),
+      forName: z.string().max(200).optional(),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const startsAt = parisInstant(parsed.data.date, parsed.data.minute);
+  if (!startsAt) return { ok: false, error: "invalid" };
+  return createSalonAppointment({
+    customerId: parsed.data.customerId,
+    serviceIds: parsed.data.serviceIds,
+    staffId: parsed.data.staffId,
+    startsAt,
+    ...(parsed.data.forName ? { forName: parsed.data.forName } : {}),
+  });
+}
+
+/**
  * `held` : le rendez-vous était à traiter (absence, fermeture…) ou avait déjà un email retenu : l'email du client attend
  * la confirmation du gérant (R-43, D-56) au lieu de partir tout de suite (D-52).
  */
@@ -453,7 +486,7 @@ export async function rescheduleAppointmentAsSalon(
   input: unknown,
 ): Promise<TeamResult<{ changed: boolean; held: boolean }>> {
   const parsed = z
-    .object({ appointmentId: uuid, staffId, startsAt: isoInstant, authorId: z.string() })
+    .object({ appointmentId: uuid, staffId, startsAt: isoInstant, authorId: z.string().optional() })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
@@ -486,7 +519,7 @@ export async function moveAppointmentByDragAction(
       staffId: uuid,
       date: isoDate,
       minute: z.number().int().min(0).max(24 * 60 - 1),
-      authorId: z.string(),
+      authorId: z.string().optional(),
     })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
@@ -503,7 +536,7 @@ export async function moveAppointmentByDragAction(
 export async function cancelAppointmentAsSalon(
   input: unknown,
 ): Promise<TeamResult<{ held: boolean }>> {
-  const parsed = z.object({ appointmentId: uuid, authorId: z.string() }).safeParse(input);
+  const parsed = z.object({ appointmentId: uuid, authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     const hold = await needsHold(db(), parsed.data.appointmentId);
@@ -523,7 +556,7 @@ export async function cancelAppointmentAsSalon(
 export async function markNoShowAction(
   input: unknown,
 ): Promise<TeamResult<{ noShowCount: number }>> {
-  const parsed = z.object({ appointmentId: uuid, authorId: z.string() }).safeParse(input);
+  const parsed = z.object({ appointmentId: uuid, authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     const result = await markNoShow(db(), {
@@ -544,7 +577,7 @@ export async function adjustAmountAction(
   const parsed = z
     .object({
       appointmentId: uuid,
-      authorId: z.string(),
+      authorId: z.string().optional(),
       amountCents: z.number().int().nullable(),
     })
     .safeParse(input);
@@ -556,6 +589,61 @@ export async function adjustAmountAction(
       amountCents: parsed.data.amountCents,
     });
     return { ok: true, ...result };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Changer les prestations d'un RDV depuis sa fiche (R-106, D-136)
+
+export interface ServiceChangePreviewView {
+  durationMinutes: number;
+  totalPriceCents: number;
+  endTime: string;
+  unchanged: boolean;
+  previousAdjustedCents: number | null;
+  warnings: ServiceChangeWarning[];
+}
+
+/** Ce que deviendrait le RDV avec ces prestations, et les avertissements à faire confirmer. */
+export async function previewServiceChangeAction(
+  input: unknown,
+): Promise<TeamResult<{ preview: ServiceChangePreviewView }>> {
+  const parsed = z.object({ appointmentId: uuid, serviceIds }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  return asStaff(async () => {
+    const plan = await previewServiceChange(db(), parsed.data);
+    return {
+      ok: true,
+      preview: {
+        durationMinutes: plan.durationMinutes,
+        totalPriceCents: plan.totalPriceCents,
+        endTime: formatTime(plan.endsAt),
+        unchanged: plan.unchanged,
+        previousAdjustedCents: plan.previousAdjustedCents,
+        warnings: plan.warnings,
+      },
+    };
+  });
+}
+
+/** Remplace les prestations du RDV ; `confirmWarnings` : l'équipe a répondu « Oui » aux avertissements. */
+export async function changeServicesAction(
+  input: unknown,
+): Promise<TeamResult<{ changed: boolean; emailed: boolean; totalPriceCents: number }>> {
+  const parsed = z
+    .object({ appointmentId: uuid, serviceIds, confirmWarnings: z.boolean().optional() })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  return asStaff(async () => {
+    const result = await changeAppointmentServices(db(), parsed.data);
+    if (result.emailed) after(() => sendEmailsForAppointment(db(), parsed.data.appointmentId));
+    if (result.shortened) after(() => wakeWaitlist(db())); // D-100 : la fin du RDV s'est libérée
+    return {
+      ok: true,
+      changed: result.changed,
+      emailed: result.emailed,
+      totalPriceCents: result.totalPriceCents,
+    };
   });
 }
 
@@ -572,7 +660,7 @@ export async function fetchRewardPanelAction(input: unknown): Promise<TeamResult
 export async function redeemRewardAction(
   input: unknown,
 ): Promise<TeamResult<{ panel: RewardPanel; amountCents: number }>> {
-  const parsed = z.object({ appointmentId: uuid, authorId: z.string() }).safeParse(input);
+  const parsed = z.object({ appointmentId: uuid, authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     const result = await redeemReward(db(), {
@@ -584,7 +672,7 @@ export async function redeemRewardAction(
 }
 
 export async function cancelRewardAction(input: unknown): Promise<TeamResult<{ panel: RewardPanel }>> {
-  const parsed = z.object({ appointmentId: uuid, authorId: z.string() }).safeParse(input);
+  const parsed = z.object({ appointmentId: uuid, authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     await cancelReward(db(), { appointmentId: parsed.data.appointmentId, authorStaffId: parsed.data.authorId });
@@ -648,7 +736,7 @@ function terminalProvider() {
 }
 
 export async function startPaymentAction(input: unknown): Promise<TeamResult<{ payment: PaymentView }>> {
-  const parsed = z.object({ appointmentId: uuid, authorId: z.string() }).safeParse(input);
+  const parsed = z.object({ appointmentId: uuid, authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     const payment = await startPayment(db(), terminalProvider(), {
@@ -677,7 +765,7 @@ export async function startWalkInPaymentAction(
   const parsed = z
     .object({
       staffId: uuid,
-      authorId: z.string(),
+      authorId: z.string().optional(),
       amountCents: z.number().int(),
       label: z.string().max(200).optional(),
     })
@@ -696,7 +784,7 @@ export async function startWalkInPaymentAction(
 }
 
 export async function cancelPaymentAction(input: unknown): Promise<TeamResult<{ payment: PaymentView }>> {
-  const parsed = z.object({ paymentId: uuid, authorId: z.string() }).safeParse(input);
+  const parsed = z.object({ paymentId: uuid, authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     const payment = await cancelPayment(db(), terminalProvider(), {
@@ -729,7 +817,7 @@ export async function unpairTerminalAction(): Promise<TeamResult> {
 export async function undoNoShowAction(
   input: unknown,
 ): Promise<TeamResult<{ noShowCount: number }>> {
-  const parsed = z.object({ appointmentId: uuid, authorId: z.string() }).safeParse(input);
+  const parsed = z.object({ appointmentId: uuid, authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     const result = await undoNoShow(db(), {
@@ -886,7 +974,7 @@ export async function previewRepeatAction(
 export async function repeatAppointmentAction(
   input: unknown,
 ): Promise<TeamResult<{ plan: SeriesPlanView; created: number }>> {
-  const parsed = repeatInput.extend({ authorId: z.string() }).safeParse(input);
+  const parsed = repeatInput.extend({ authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     const { authorId, ...rest } = parsed.data;
@@ -965,7 +1053,7 @@ export async function extendSeriesAction(
   input: unknown,
 ): Promise<TeamResult<{ plan: SeriesPlanView; created: number }>> {
   const parsed = extendInput
-    .extend({ authorId: z.string(), staffChoice: staffId })
+    .extend({ authorId: z.string().optional(), staffChoice: staffId })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
@@ -991,7 +1079,7 @@ export async function cancelSeriesAction(
   input: unknown,
 ): Promise<TeamResult<{ cancelled: number; held: boolean }>> {
   const parsed = z
-    .object({ appointmentId: uuid, scope: z.enum(["following", "all"]), authorId: z.string() })
+    .object({ appointmentId: uuid, scope: z.enum(["following", "all"]), authorId: z.string().optional() })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
@@ -1056,6 +1144,20 @@ export async function setCustomerBlockedAction(input: unknown): Promise<TeamResu
     await setOnlineBookingBlocked(db(), {
       customerId: parsed.data.customerId,
       blocked: parsed.data.blocked,
+      actorId: user.id,
+    });
+    return { ok: true };
+  });
+}
+
+/** R-107 : ce compte reçoit (ou non) dans l'app les notifications du salon. Fonction gérant. */
+export async function setSalonNotificationsAction(input: unknown): Promise<TeamResult> {
+  const parsed = z.object({ customerId: uuid, enabled: z.boolean() }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  return asManager(async (user) => {
+    await setSalonNotifications(db(), {
+      customerId: parsed.data.customerId,
+      enabled: parsed.data.enabled,
       actorId: user.id,
     });
     return { ok: true };
@@ -1231,7 +1333,7 @@ export async function declareAbsenceAction(
       startTime: z.string().max(5).optional(),
       endTime: z.string().max(5).optional(),
       reason: z.string().max(200),
-      authorId: z.string(),
+      authorId: z.string().optional(),
     })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid_absence" };
@@ -1243,7 +1345,7 @@ export async function declareAbsenceAction(
 }
 
 export async function deleteAbsenceAction(input: unknown): Promise<TeamResult> {
-  const parsed = z.object({ absenceId: uuid, authorId: z.string() }).safeParse(input);
+  const parsed = z.object({ absenceId: uuid, authorId: z.string().optional() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   return asStaff(async () => {
     await deleteAbsence(db(), parsed.data.absenceId, parsed.data.authorId);

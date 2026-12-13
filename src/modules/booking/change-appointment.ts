@@ -17,6 +17,7 @@ import {
 import { changeCutoffFor } from "@/modules/customers/apple-review";
 import { enqueueEmail } from "@/modules/mail/outbox";
 import { scheduleReminder } from "@/modules/mail/reminders";
+import { recordSalonNotice } from "@/modules/push/salon-notices";
 
 // Modification et annulation d'un RDV par le client (R-30 à R-32). Le délai se décide ici, sur l'horloge reçue en
 // paramètre, avec `salon_settings.change_cutoff_hours` : le navigateur n'a jamais le dernier mot.
@@ -169,6 +170,14 @@ export async function cancelAppointment(
         now,
       });
     }
+    // R-107 : le salon apprend l'annulation.
+    await recordSalonNotice(tx, {
+      kind: "cancelled",
+      appointmentId: row.id,
+      customerId: input.customerId,
+      startsAt: row.startsAt,
+      now,
+    });
     return { alreadyCancelled: false };
   });
 }
@@ -195,8 +204,8 @@ export function pgCode(error: unknown): string | undefined {
   return e?.code ?? e?.cause?.code;
 }
 
-/** Qui déplace le RDV : le client (R-30) ou un membre de l'équipe sur la tablette (R-33, R-74). */
-export type ChangeActor = { type: "customer" | "staff"; id: string };
+/** Auteur d'un déplacement : le client, ou le salon (id null = « Équipe », D-135). */
+export type ChangeActor = { type: "customer"; id: string } | { type: "staff"; id: string | null };
 
 /**
  * Déplace un RDV déjà verrouillé et déjà jugé modifiable par l'appelant : le client avec son délai de 48 h
@@ -353,7 +362,7 @@ export async function rescheduleAppointment(
       const row = await loadOwn(tx, input.customerId, input.appointmentId, true);
       const settings = await loadSettings(tx);
       assertChangeable(row, await changeCutoffFor(tx, input.customerId, settings.changeCutoffHours), now);
-      return applyReschedule(
+      const moved = await applyReschedule(
         tx,
         row,
         {
@@ -364,6 +373,18 @@ export async function rescheduleAppointment(
         },
         now,
       );
+      // R-107 : le salon apprend le déplacement.
+      if (moved.changed) {
+        await recordSalonNotice(tx, {
+          kind: "moved",
+          appointmentId: row.id,
+          customerId: input.customerId,
+          startsAt: moved.startsAt,
+          previousStartsAt: row.startsAt,
+          now,
+        });
+      }
+      return moved;
     });
   } catch (error) {
     // R-23 : la base a refusé le chevauchement (course perdue).

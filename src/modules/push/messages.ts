@@ -72,6 +72,15 @@ export function movedBySalonMessage(input: { appointmentId: string; startsAt: Da
   };
 }
 
+/** R-106 : le salon a changé les prestations, pas l'heure. */
+export function servicesChangedBySalonMessage(input: { appointmentId: string; startsAt: Date }): PushMessage {
+  return {
+    title: "Rendez-vous modifié par le salon",
+    body: `Les prestations de votre rendez-vous du ${when(input.startsAt)} ont changé. Détails dans l'app.`,
+    data: { kind: "appointment", appointmentId: input.appointmentId },
+  };
+}
+
 export function cancelledBySalonMessage(input: { appointmentId: string; startsAt: Date }): PushMessage {
   return {
     title: "Rendez-vous annulé par le salon",

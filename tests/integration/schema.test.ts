@@ -29,6 +29,7 @@ describe("principe 5 : aucun accès direct depuis le navigateur", () => {
       "payment",
       "push_device",
       "rate_limit",
+      "salon_notice",
       "salon_settings",
       "service",
       "service_staff",

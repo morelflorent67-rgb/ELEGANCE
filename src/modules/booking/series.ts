@@ -245,7 +245,7 @@ async function write(
   db: Database,
   mode: "repeat" | "extend",
   input: RepeatInput | ExtendInput,
-  authorStaffId: string,
+  authorStaffId: string | null | undefined,
   now: Date,
 ): Promise<SeriesWritten> {
   try {
@@ -404,7 +404,7 @@ async function write(
 /** « Répéter ce RDV » (D-83) : refus `already_in_series`, `invalid_series`, `series_empty`, et ceux d'une réservation. */
 export function repeatAppointment(
   db: Database,
-  input: RepeatInput & { authorStaffId: string },
+  input: RepeatInput & { authorStaffId?: string | null },
   now: Date = new Date(),
 ): Promise<SeriesWritten> {
   return write(db, "repeat", input, input.authorStaffId, now);
@@ -413,7 +413,7 @@ export function repeatAppointment(
 /** « Prolonger la série » (D-90) : la même règle reprend après la dernière date prévue. */
 export function extendSeries(
   db: Database,
-  input: ExtendInput & { authorStaffId: string },
+  input: ExtendInput & { authorStaffId?: string | null },
   now: Date = new Date(),
 ): Promise<SeriesWritten> {
   return write(db, "extend", input, input.authorStaffId, now);
@@ -459,7 +459,7 @@ export async function salonCancelSeries(
   input: {
     appointmentId: string;
     scope: SeriesCancelScope;
-    authorStaffId: string;
+    authorStaffId?: string | null;
     holdEmails?: boolean;
   },
   now: Date = new Date(),

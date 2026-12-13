@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import type { DayPlanning, PlanningAppointment } from "@/modules/planning";
 import { formatTime } from "@/lib/format";
 import { AppointmentPanel } from "./appointment-panel";
-import type { TeamMemberView } from "./author-picker";
+import type { CatalogService } from "@/modules/catalog";
 import { MoveConfirm, type PendingMove } from "./move-confirm";
+import { QuickAddPanel, type QuickDraft } from "./quick-add-panel";
 import { useAppointmentDrag } from "./use-appointment-drag";
 import { DROP_PROBLEM_LABEL, touchesBreak } from "@/lib/drag-move";
 
@@ -107,7 +108,7 @@ export function PlanningBoard({
   isToday,
   prevDate,
   nextDate,
-  team,
+  catalog,
   initialSelectedId,
 }: {
   day: DayPlanning;
@@ -115,7 +116,8 @@ export function PlanningBoard({
   isToday: boolean;
   prevDate: string;
   nextDate: string;
-  team: TeamMemberView[];
+  /** La carte : changer la prestation d'un RDV, ajout rapide (R-106, D-137). */
+  catalog: CatalogService[];
   initialSelectedId: string | null;
 }) {
   const router = useRouter();
@@ -125,6 +127,8 @@ export function PlanningBoard({
   const dragBusy = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [move, setMove] = useState<PendingMove | null>(null);
+  // Ajout rapide (D-137) : la case vide touchée, en attendant « Réserver ».
+  const [draft, setDraft] = useState<QuickDraft | null>(null);
   const summaryCollapsed = useSyncExternalStore(
     subscribeSummary,
     () => readSummaryCollapsed() || fallbackCollapsed,
@@ -216,8 +220,28 @@ export function PlanningBoard({
     },
   });
   useEffect(() => {
-    dragBusy.current = drag !== null || move !== null;
-  }, [drag, move]);
+    dragBusy.current = drag !== null || move !== null || draft !== null;
+  }, [drag, move, draft]);
+
+  /**
+   * Une touche sur le fond d'une colonne (pas sur un RDV ni une absence) ouvre l'ajout rapide à l'heure touchée,
+   * arrondie au pas de la grille. Faire défiler le planning ne déclenche pas de clic ; une touche par erreur n'ouvre
+   * qu'un panneau, rien n'est réservé.
+   */
+  const openDraft = (
+    event: MouseEvent<HTMLDivElement>,
+    staffId: string,
+    staffFirstName: string,
+  ) => {
+    if (event.target !== event.currentTarget) return;
+    if (consumeClick()) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const raw = gridStart + (event.clientY - rect.top - 8) / PX_PER_MINUTE;
+    const step = day.slotStepMinutes;
+    const minute = Math.min(gridEnd - step, Math.max(gridStart, Math.floor(raw / step) * step));
+    setSelectedId(null);
+    setDraft({ staffId, staffFirstName, date: day.date, dayLabel: day.label, minute });
+  };
 
   const top = (minute: number) => (minute - gridStart) * PX_PER_MINUTE;
   const hours: number[] = [];
@@ -388,7 +412,8 @@ export function PlanningBoard({
                   ref={columnRef(col.staff.id)}
                   role="group"
                   aria-label={`Rendez-vous de ${col.staff.firstName}`}
-                  className="relative border-l border-line-subtle"
+                  onClick={(event) => openDraft(event, col.staff.id, col.staff.firstName)}
+                  className="relative cursor-cell border-l border-line-subtle"
                   style={{
                     backgroundImage:
                       "repeating-linear-gradient(180deg, transparent 0, transparent 47px, rgba(239,233,221,0.06) 47px, rgba(239,233,221,0.06) 48px)",
@@ -430,6 +455,7 @@ export function PlanningBoard({
                         type="button"
                         onClick={() => {
                           if (consumeClick()) return;
+                          setDraft(null);
                           setSelectedId(on ? null : appt.id);
                         }}
                         {...(movable
@@ -501,12 +527,26 @@ export function PlanningBoard({
                       </button>
                     );
                   })}
+                  {draft?.staffId === col.staff.id ? (
+                    <div
+                      data-quick-draft
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-1 z-20 flex items-start border-2 border-dashed border-gold bg-gold/15 px-2.5 py-1 text-[12px] text-ivory"
+                      style={{
+                        top: top(draft.minute) + 8,
+                        height: Math.max(24, day.slotStepMinutes * PX_PER_MINUTE - 2),
+                      }}
+                    >
+                      <span className="tabular-nums">{hhmm(draft.minute)} · Nouveau RDV</span>
+                    </div>
+                  ) : null}
                   {drag?.target?.staffId === col.staff.id ? (
                     <div
                       data-drop-ghost
                       data-problem={drag.problem ?? undefined}
                       data-pause={
-                        !drag.problem && touchesBreak(day.ranges, drag.target.startMinute, drag.duration)
+                        !drag.problem &&
+                        touchesBreak(day.ranges, drag.target.startMinute, drag.duration)
                           ? "true"
                           : undefined
                       }
@@ -522,7 +562,8 @@ export function PlanningBoard({
                       }}
                     >
                       <span className="tabular-nums">
-                        {hhmm(drag.target.startMinute)} – {hhmm(drag.target.startMinute + drag.duration)}
+                        {hhmm(drag.target.startMinute)} –{" "}
+                        {hhmm(drag.target.startMinute + drag.duration)}
                       </span>
                       {drag.problem ? (
                         <span>{DROP_PROBLEM_LABEL[drag.problem]}</span>
@@ -582,7 +623,6 @@ export function PlanningBoard({
         <MoveConfirm
           key={`${move.appointmentId}:${move.toStaffId}:${move.startMinute}`}
           move={move}
-          team={team}
           onClose={() => setMove(null)}
           onDone={(message) => {
             setMove(null);
@@ -592,22 +632,39 @@ export function PlanningBoard({
         />
       ) : null}
 
-      <AppointmentPanel
-        key={selected?.id ?? "none"}
-        day={day}
-        today={today}
-        isToday={isToday}
-        appointment={selected}
-        team={team}
-        toast={toast}
-        onToast={setToast}
-        onSelect={setSelectedId}
-        summaryCollapsed={summaryCollapsed}
-        onSummaryCollapsedChange={writeSummaryCollapsed}
-        onBusy={(value) => {
-          busy.current = value;
-        }}
-      />
+      {draft ? (
+        <QuickAddPanel
+          key={`${draft.staffId}:${draft.date}`}
+          draft={draft}
+          step={day.slotStepMinutes}
+          catalog={catalog}
+          onMinuteChange={(minute) => setDraft({ ...draft, minute })}
+          onClose={() => setDraft(null)}
+          onCreated={(id, message) => {
+            setDraft(null);
+            setToast(message);
+            setSelectedId(id);
+            router.refresh();
+          }}
+        />
+      ) : (
+        <AppointmentPanel
+          key={selected?.id ?? "none"}
+          day={day}
+          today={today}
+          isToday={isToday}
+          appointment={selected}
+          catalog={catalog}
+          toast={toast}
+          onToast={setToast}
+          onSelect={setSelectedId}
+          summaryCollapsed={summaryCollapsed}
+          onSummaryCollapsedChange={writeSummaryCollapsed}
+          onBusy={(value) => {
+            busy.current = value;
+          }}
+        />
+      )}
     </div>
   );
 }

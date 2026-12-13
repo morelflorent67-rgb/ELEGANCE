@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { teamMessage } from "../../_lib/messages";
 import { moveAppointmentByDragAction } from "../../actions";
-import { AuthorPicker, type TeamMemberView } from "./author-picker";
 
 export interface PendingMove {
   appointmentId: string;
@@ -23,26 +22,22 @@ export interface PendingMove {
 
 /**
  * Confirmation d'un RDV glissé (D-110, R-95) : rien ne bouge avant elle. Sur une tablette partagée, un doigt qui glisse
- * par erreur ne doit ni déplacer un RDV ni écrire au client ; le prénom de qui déplace est obligatoire (R-74).
+ * par erreur ne doit ni déplacer un RDV ni écrire au client.
  */
 export function MoveConfirm({
   move,
-  team,
   onClose,
   onDone,
 }: {
   move: PendingMove;
-  team: TeamMemberView[];
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
-  const [authorId, setAuthorId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const sameStaff = move.fromStaffName === move.toStaffName;
 
   const confirm = () => {
-    if (!authorId) return;
     startTransition(async () => {
       setError(null);
       const result = await moveAppointmentByDragAction({
@@ -50,7 +45,6 @@ export function MoveConfirm({
         staffId: move.toStaffId,
         date: move.date,
         minute: move.startMinute,
-        authorId,
       });
       if (!result.ok) return setError(teamMessage(result.error));
       const email = result.held
@@ -78,7 +72,14 @@ export function MoveConfirm({
         <p className="text-[15px] leading-normal text-ivory-soft">
           De {move.fromTime} avec {move.fromStaffName}
           <br />à <span className="text-ivory">{move.toTime}</span>
-          {sameStaff ? "" : <> avec <span className="text-ivory">{move.toStaffName}</span></>}
+          {sameStaff ? (
+            ""
+          ) : (
+            <>
+              {" "}
+              avec <span className="text-ivory">{move.toStaffName}</span>
+            </>
+          )}
         </p>
         {move.inBreak ? (
           <p role="note" className="text-[13px] text-amber-300/90">
@@ -86,10 +87,9 @@ export function MoveConfirm({
           </p>
         ) : null}
         <p className="text-[13px] leading-normal text-stone">
-          Appelez d’abord le client. Un email lui confirme le nouveau créneau ; pour un rendez-vous à
-          traiter, il attend la confirmation du gérant.
+          Appelez d’abord le client. Un email lui confirme le nouveau créneau ; pour un rendez-vous
+          à traiter, il attend la confirmation du gérant.
         </p>
-        <AuthorPicker team={team} value={authorId} onChange={setAuthorId} label="Qui déplace ?" />
         {error ? (
           <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
             {error}
@@ -106,7 +106,7 @@ export function MoveConfirm({
           </button>
           <button
             type="button"
-            disabled={!authorId || pending}
+            disabled={pending}
             onClick={confirm}
             className="h-[52px] bg-ivory text-[11px] font-medium uppercase tracking-[0.2em] text-ink disabled:bg-disabled disabled:text-stone-dark"
           >

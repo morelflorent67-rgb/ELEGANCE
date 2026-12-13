@@ -16,7 +16,6 @@ import {
   type CustomerHitView,
   type SalonDayView,
 } from "../../actions";
-import { AuthorPicker, type TeamMemberView } from "../_components/author-picker";
 import { CustomerForm, EMPTY_FIELDS, type CustomerFields } from "../_components/customer-form";
 import { SlotPicker, type PickedSalonSlot } from "../_components/slot-picker";
 
@@ -65,7 +64,6 @@ const smallButton =
 
 export function ReserveFlow({
   catalog,
-  team,
   today,
   maxUpcoming,
   initialClient,
@@ -74,7 +72,6 @@ export function ReserveFlow({
   initialDate,
 }: {
   catalog: CatalogService[];
-  team: TeamMemberView[];
   today: string;
   maxUpcoming: number;
   initialClient: ClientView | null;
@@ -95,11 +92,10 @@ export function ReserveFlow({
   const [choices, setChoices] = useState<StaffChoice[]>([]);
   const [staffId, setStaffId] = useState<string | "any">(initialStaffId);
   const [slot, setSlot] = useState<PickedSalonSlot | null>(null);
-  const [authorId, setAuthorId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ id: string; date: string; author: string } | null>(null);
+  const [created, setCreated] = useState<{ id: string; date: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
   // Recherche : 250 ms après la dernière touche, 2 caractères au moins.
@@ -186,7 +182,6 @@ export function ReserveFlow({
     setChoices([]);
     setStaffId("any");
     setSlot(null);
-    setAuthorId(null);
     setError(null);
     setCreated(null);
   };
@@ -197,12 +192,10 @@ export function ReserveFlow({
       ? "Choisir une prestation"
       : !slot
         ? "Choisir un créneau"
-        : !authorId
-          ? "Qui réserve ?"
-          : null;
+        : null;
 
   const confirm = () => {
-    if (!client || !slot || !authorId || serviceIds.length === 0) return;
+    if (!client || !slot || serviceIds.length === 0) return;
     setError(null);
     startTransition(async () => {
       const result = await createSalonAppointment({
@@ -210,7 +203,6 @@ export function ReserveFlow({
         serviceIds,
         staffId,
         startsAt: slot.iso,
-        authorId,
         ...(forName.trim() ? { forName: forName.trim() } : {}),
       });
       if (!result.ok) {
@@ -224,7 +216,6 @@ export function ReserveFlow({
       setCreated({
         id: result.appointmentId,
         date: dateOf(result.startsAtIso),
-        author: team.find((m) => m.id === authorId)?.firstName ?? "",
       });
     });
   };
@@ -283,8 +274,8 @@ export function ReserveFlow({
             ) : null}
             {client.hasEmail ? null : (
               <p className="text-[13px] leading-normal text-stone">
-                Pas d’email : demandez-le au client pour qu’il retrouve son historique en créant son compte.
-                Sans adresse, il ne recevra ni confirmation ni rappel.
+                Pas d’email : demandez-le au client pour qu’il retrouve son historique en créant son
+                compte. Sans adresse, il ne recevra ni confirmation ni rappel.
               </p>
             )}
             {!created ? (
@@ -559,7 +550,7 @@ export function ReserveFlow({
                 >
                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
-                Rendez-vous créé par {created.author} ·{" "}
+                Rendez-vous créé ·{" "}
                 {client?.hasEmail
                   ? "le client reçoit l’email de confirmation."
                   : "pas d’email sur la fiche, aucune confirmation n’est envoyée."}
@@ -579,16 +570,7 @@ export function ReserveFlow({
               </button>
             </div>
           ) : (
-            <div className="flex flex-wrap items-end gap-4">
-              <div className="min-w-[300px] flex-1">
-                <AuthorPicker
-                  team={team}
-                  value={authorId}
-                  onChange={setAuthorId}
-                  label="Qui réserve ?"
-                  columns={4}
-                />
-              </div>
+            <div className="flex justify-end">
               <button
                 type="button"
                 disabled={!!missing || pending}

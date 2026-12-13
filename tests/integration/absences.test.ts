@@ -135,14 +135,17 @@ describe("R-40 : une absence couvre quelques heures, une journée ou une périod
     await expectRefused(absence({ staffId: KAAN }), "unknown_staff");
   });
 
-  it("exige un auteur de l'équipe (R-74)", async () => {
+  it("refuse un auteur inconnu ; sans auteur, l'absence est signée « Équipe » (R-74, D-135)", async () => {
     const input = { staffId: ORHAN, startDate: "2026-11-03", endDate: "2026-11-03" };
-    await expectRefused(declareAbsence(t.db, input, "", NOW), "author_required");
     await expectRefused(
       declareAbsence(t.db, input, "00000000-0000-4000-8000-0000000000ff", NOW),
       "unknown_author",
     );
     expect(await t.sql`select 1 from absence`).toHaveLength(0);
+    await declareAbsence(t.db, input, null, NOW);
+    expect(await t.sql`select 1 from absence`).toHaveLength(1);
+    const [entry] = await t.sql`select actor_type, actor_id from audit_log where action = 'absence.declared'`;
+    expect(entry).toEqual({ actor_type: "staff", actor_id: null });
   });
 });
 

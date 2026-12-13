@@ -9,6 +9,15 @@ export {
   type RescheduleInput,
 } from "./change-appointment";
 export {
+  changeAppointmentServices,
+  previewServiceChange,
+  serviceChangeIssues,
+  type ChangeServicesInput,
+  type ServiceChangePlan,
+  type ServiceChangeWarning,
+  type ServicesChanged,
+} from "./change-services";
+export {
   adjustAppointmentAmount,
   MAX_ADJUSTED_AMOUNT_CENTS,
   type AdjustAmountInput,

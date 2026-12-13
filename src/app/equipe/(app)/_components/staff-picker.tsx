@@ -5,21 +5,18 @@ export interface TeamMemberView {
   firstName: string;
 }
 
-/**
- * « Qui fait la modification ? » (R-74) : sur la tablette partagée, chaque réservation, modification, annulation et
- * lapin est signé d'un prénom choisi à chaque fois, jamais mémorisé d'une action à l'autre.
- */
-export function AuthorPicker({
+/** Choix d'un membre de l'équipe (« Pour quel coiffeur ? » d'un encaissement hors RDV, R-94). */
+export function StaffPicker({
   team,
   value,
   onChange,
-  label = "Qui fait la modification ?",
+  label,
   columns = 2,
 }: {
   team: TeamMemberView[];
   value: string | null;
   onChange: (id: string) => void;
-  label?: string;
+  label: string;
   columns?: 2 | 4;
 }) {
   return (

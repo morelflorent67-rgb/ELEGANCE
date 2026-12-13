@@ -142,9 +142,10 @@ describe("D-83 : « Répéter ce RDV » depuis la fiche", () => {
     expect(await seriesRows()).toHaveLength(0);
   });
 
-  it("refuse sans auteur, pour un RDV annulé, ou déjà dans une série", async () => {
-    await expectRefused(repeat({ authorStaffId: "" }), "author_required");
-    await repeat();
+  it("se crée sans auteur (D-135) ; refuse un RDV annulé, ou déjà dans une série", async () => {
+    await repeat({ authorStaffId: "" });
+    const [row] = await t.sql`select created_by_staff_id from appointment_series`;
+    expect(row.created_by_staff_id).toBeNull();
     await expectRefused(repeat(), "already_in_series");
     await t.reset();
     customerId = await createCustomer(t.sql);

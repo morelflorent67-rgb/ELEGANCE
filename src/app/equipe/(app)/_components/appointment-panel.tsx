@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { capitalize, formatDay, formatDuration, formatPrice, formatTime } from "@/lib/format";
 import { centsToEuroInput, parseEuros } from "@/lib/money";
-import type { StaffChoice } from "@/modules/catalog";
+import type { CatalogService, StaffChoice } from "@/modules/catalog";
 import type { DayPlanning, PlanningAppointment } from "@/modules/planning";
 import { teamMessage, type TeamResult } from "../../_lib/messages";
 import {
@@ -21,14 +21,23 @@ import {
   type SalonDayView,
   type SeriesCardView,
 } from "../../actions";
-import { AuthorPicker, type TeamMemberView } from "./author-picker";
 import { LoyaltyBlock } from "./loyalty-block";
 import { PaymentBlock } from "./payment-block";
 import { SeriesForm } from "./series-form";
+import { ServicesChange } from "./services-change";
 import { SlotPicker, type PickedSalonSlot } from "./slot-picker";
 
 type Mode =
-  "idle" | "cancel" | "noshow" | "undo" | "move" | "amount" | "amount-reset" | "repeat" | "extend";
+  | "idle"
+  | "cancel"
+  | "noshow"
+  | "undo"
+  | "move"
+  | "amount"
+  | "amount-reset"
+  | "repeat"
+  | "extend"
+  | "services";
 
 /** D-88 : ce RDV seul, celui-ci et les suivants, ou tous les RDV à venir de la série. */
 type CancelScope = "one" | "following" | "all";
@@ -56,7 +65,7 @@ export function AppointmentPanel({
   today,
   isToday,
   appointment,
-  team,
+  catalog,
   toast,
   onToast,
   onSelect,
@@ -68,7 +77,8 @@ export function AppointmentPanel({
   today: string;
   isToday: boolean;
   appointment: PlanningAppointment | null;
-  team: TeamMemberView[];
+  /** La carte, pour « Changer la prestation » (R-106). */
+  catalog: CatalogService[];
   toast: string | null;
   onToast: (message: string | null) => void;
   onSelect: (id: string | null) => void;
@@ -79,7 +89,6 @@ export function AppointmentPanel({
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("idle");
-  const [authorId, setAuthorId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -139,7 +148,6 @@ export function AppointmentPanel({
 
   const open = (next: Mode) => {
     setError(null);
-    setAuthorId(null);
     setSlot(null);
     setCancelScope("one");
     setMode(next);
@@ -159,12 +167,11 @@ export function AppointmentPanel({
   const close = () => {
     setMode("idle");
     setError(null);
-    setAuthorId(null);
     setSlot(null);
   };
 
   const confirm = () => {
-    if (!appointment || !authorId) return;
+    if (!appointment) return;
     setError(null);
     startTransition(async () => {
       let message = "";
@@ -173,7 +180,6 @@ export function AppointmentPanel({
         const cancelled = await cancelSeriesAction({
           appointmentId: appointment.id,
           scope: cancelScope,
-          authorId,
         });
         result = cancelled;
         message = cancelled.ok
@@ -184,15 +190,15 @@ export function AppointmentPanel({
             }`
           : "";
       } else if (mode === "cancel") {
-        result = await cancelAppointmentAsSalon({ appointmentId: appointment.id, authorId });
+        result = await cancelAppointmentAsSalon({ appointmentId: appointment.id });
         message = `Rendez-vous de ${firstName(appointment.customerName)} annulé · ${
           appointment.hasEmail ? "le client reçoit un email d’annulation." : NO_EMAIL
         }`;
       } else if (mode === "noshow") {
-        result = await markNoShowAction({ appointmentId: appointment.id, authorId });
+        result = await markNoShowAction({ appointmentId: appointment.id });
         message = `Lapin signalé pour ${firstName(appointment.customerName)}.`;
       } else if (mode === "undo") {
-        result = await undoNoShowAction({ appointmentId: appointment.id, authorId });
+        result = await undoNoShowAction({ appointmentId: appointment.id });
         message = `Lapin retiré pour ${firstName(appointment.customerName)}.`;
       } else if (mode === "amount" || mode === "amount-reset") {
         const cents = mode === "amount" ? parseEuros(amountText) : null;
@@ -202,7 +208,6 @@ export function AppointmentPanel({
         }
         const adjusted = await adjustAmountAction({
           appointmentId: appointment.id,
-          authorId,
           amountCents: cents,
         });
         result = adjusted;
@@ -214,7 +219,6 @@ export function AppointmentPanel({
           appointmentId: appointment.id,
           staffId: moveStaffId ?? "any",
           startsAt: slot.iso,
-          authorId,
         });
         message = `Rendez-vous de ${firstName(appointment.customerName)} déplacé au ${slot.dayLabel.toLowerCase()}, ${slot.time} · ${
           appointment.hasEmail ? "le client reçoit un email." : NO_EMAIL
@@ -357,10 +361,13 @@ export function AppointmentPanel({
   const canNoShow = a.status === "in_progress" || a.status === "honored";
   // R-53 : le montant se corrige une fois le RDV commencé, tant qu'il compte (ni lapin ni annulé).
   const canAdjust = a.status === "in_progress" || a.status === "honored";
+  // R-106 : les prestations se changent à venir, en cours ou terminé, tant que le RDV n'est pas encaissé.
+  const canChangeServices =
+    (a.status === "upcoming" || a.status === "in_progress" || a.status === "honored") &&
+    a.payment?.status !== "successful";
   const amountTyped = parseEuros(amountText);
   const needsSlot = mode === "move";
-  const ready =
-    !!authorId && (!needsSlot || !!slot) && (mode !== "amount" || amountTyped !== null) && !pending;
+  const ready = (!needsSlot || !!slot) && (mode !== "amount" || amountTyped !== null) && !pending;
   const phoneHref = `tel:${a.phone.replace(/\s/g, "")}`;
 
   return (
@@ -368,7 +375,9 @@ export function AppointmentPanel({
       <aside
         aria-label={`Fiche du rendez-vous de ${a.customerName}`}
         className={`fixed inset-x-0 bottom-0 z-30 flex max-h-[88dvh] flex-col overflow-y-auto border-t border-line bg-charcoal px-6 pb-6 pt-5 animate-panel-in lg:static lg:max-h-none lg:shrink-0 lg:border-l lg:border-t-0 ${
-          mode === "repeat" || mode === "extend" ? "lg:w-[400px]" : "lg:w-[340px]"
+          mode === "repeat" || mode === "extend" || mode === "services"
+            ? "lg:w-[400px]"
+            : "lg:w-[340px]"
         }`}
       >
         <div className="flex items-start justify-between gap-3">
@@ -512,7 +521,7 @@ export function AppointmentPanel({
             {canChange ? (
               <div className="grid grid-cols-2 gap-2.5">
                 <button type="button" onClick={() => open("move")} className={ghostButton}>
-                  Modifier
+                  Déplacer
                 </button>
                 <button
                   type="button"
@@ -522,6 +531,11 @@ export function AppointmentPanel({
                   Annuler
                 </button>
               </div>
+            ) : null}
+            {canChangeServices ? (
+              <button type="button" onClick={() => open("services")} className={ghostButton}>
+                Changer la prestation
+              </button>
             ) : null}
             {/* D-83, D-90 : la série se crée et se prolonge depuis la fiche. */}
             {canChange && !a.seriesId ? (
@@ -539,7 +553,6 @@ export function AppointmentPanel({
                 key={a.id}
                 appointmentId={a.id}
                 customerFirstName={firstName(a.customerName)}
-                team={team}
                 onToast={onToast}
               />
             ) : null}
@@ -554,7 +567,6 @@ export function AppointmentPanel({
                 customerFirstName={firstName(a.customerName)}
                 amountCents={a.adjustedAmountCents ?? a.totalPriceCents}
                 initial={a.payment}
-                team={team}
                 onToast={onToast}
               />
             ) : null}
@@ -593,6 +605,20 @@ export function AppointmentPanel({
               </p>
             ) : null}
           </div>
+        ) : mode === "services" ? (
+          <div className="mt-6">
+            <ServicesChange
+              key={a.id}
+              appointment={a}
+              catalog={catalog}
+              onCancel={close}
+              onDone={(message) => {
+                onToast(message);
+                close();
+                router.refresh();
+              }}
+            />
+          </div>
         ) : mode === "repeat" || mode === "extend" ? (
           <div className="mt-6 flex flex-col gap-4 border border-ivory p-4.5 animate-panel-in">
             <span className="text-[16px]">
@@ -603,7 +629,6 @@ export function AppointmentPanel({
               appointmentId={a.id}
               customerId={a.customerId}
               series={series}
-              team={team}
               hasEmail={a.hasEmail}
               onCancel={close}
               onDone={(message) => {
@@ -756,7 +781,6 @@ export function AppointmentPanel({
                 ) : null}
               </div>
             ) : null}
-            <AuthorPicker team={team} value={authorId} onChange={setAuthorId} />
             {error ? (
               <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
                 {error}

@@ -9,6 +9,7 @@ import {
   cancelledBySalonMessage,
   confirmationMessage,
   movedBySalonMessage,
+  servicesChangedBySalonMessage,
   offerMessage,
   reminderMessage,
   seriesConfirmationMessage,
@@ -26,6 +27,7 @@ const modificationPayload = z.object({
   startsAt: z.iso.datetime(),
   staffFirstName: z.string().nullable(),
   by: z.literal("salon").optional(),
+  previousServices: z.array(z.string()).optional(),
 });
 const cancellationPayload = z.object({ by: z.literal("salon").optional() });
 const offerPayload = z.object({ offerId: z.uuid() });
@@ -114,6 +116,12 @@ async function messageFor(
   if (email.type === "modification") {
     const payload = modificationPayload.safeParse(email.payload);
     if (!payload.success || payload.data.by !== "salon") return null; // le client sait ce qu'il vient de faire
+    if (payload.data.previousServices) {
+      return {
+        customerId: appt.customerId,
+        message: servicesChangedBySalonMessage({ appointmentId: appt.id, startsAt: new Date(payload.data.startsAt) }),
+      };
+    }
     return {
       customerId: appt.customerId,
       message: movedBySalonMessage({

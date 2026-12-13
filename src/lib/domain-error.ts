@@ -27,7 +27,6 @@ export type DomainErrorCode =
   | "wrong_password"
   | "email_taken"
   // Actions du salon (R-26, R-33, R-51, R-52, R-73, R-74)
-  | "author_required"
   | "unknown_author"
   | "appointment_over"
   | "not_started"
@@ -59,6 +58,13 @@ export type DomainErrorCode =
   | "already_paid"
   | "invalid_pairing"
   | "payment_not_found"
+  // Changement des prestations d'un RDV par le salon (R-106, lot 35)
+  | "payment_pending"
+  | "reward_in_use"
+  | "overlaps_appointment"
+  | "needs_confirmation"
+  // Notifications du salon au gérant (R-107)
+  | "no_app_account"
   // Gestion de la carte et de l'équipe par le gérant (R-10 à R-13)
   | "invalid_service"
   | "unknown_staff"

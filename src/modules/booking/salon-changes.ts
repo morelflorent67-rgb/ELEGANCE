@@ -15,8 +15,8 @@ import {
 } from "./change-appointment";
 
 // Modification, annulation et lapins décidés par le salon sur la tablette (R-33, R-51, R-74). Le salon n'a pas le délai
-// de 48 h du client ; il ne touche en revanche jamais à un RDV déjà terminé ni déjà annulé. Chaque action exige un
-// auteur choisi sur la tablette (R-74), vérifié ici, et s'inscrit au journal dans la même transaction.
+// de 48 h du client ; il ne touche en revanche jamais à un RDV déjà terminé ni déjà annulé. Chaque action s'inscrit au
+// journal dans la même transaction, signée « Équipe » (D-135) ou du membre donné, vérifié ici (R-74).
 
 /** Le RDV, verrouillé : n'importe quel client, c'est le salon qui agit. */
 async function loadLocked(db: Database, appointmentId: string): Promise<AppointmentRow> {
@@ -60,7 +60,7 @@ export async function loadSalonMovable(
 export interface SalonCancelInput {
   appointmentId: string;
   /** Membre de l'équipe qui annule (R-74). */
-  authorStaffId: string;
+  authorStaffId?: string | null;
   /** L'email attend la confirmation du gérant (R-43, D-56) : rendez-vous touché par une absence, une fermeture… */
   holdEmails?: boolean;
 }
@@ -122,7 +122,7 @@ export interface SalonRescheduleInput {
   /** Un coiffeur précis, ou « any » pour « Sans préférence » (R-20). */
   staffId: string | "any";
   startsAt: Date;
-  authorStaffId: string;
+  authorStaffId?: string | null;
   /** L'email attend la confirmation du gérant (R-43, D-56). */
   holdEmails?: boolean;
 }
@@ -173,7 +173,7 @@ export async function countNoShows(db: Database, customerId: string): Promise<nu
 
 export interface AttendanceInput {
   appointmentId: string;
-  authorStaffId: string;
+  authorStaffId?: string | null;
 }
 
 /**

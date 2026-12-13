@@ -498,16 +498,16 @@ describe("R-43 : aucun message ne part au client sans la confirmation du gérant
     expect(await needsHold(t.db, "00000000-0000-4000-8000-0000000000ff", NOW)).toBe(false);
   });
 
-  it("refuse toujours un traitement sans auteur (R-74), même retenu", async () => {
+  it("refuse un traitement d'un auteur inconnu, même retenu", async () => {
     const a = await book("10:00");
     await absent(ORHAN, "00:00", "23:45");
     await expectRefused(
       salonCancelAppointment(
         t.db,
-        { appointmentId: a.id, authorStaffId: "", holdEmails: true },
+        { appointmentId: a.id, authorStaffId: "00000000-0000-4000-8000-0000000000ff", holdEmails: true },
         NOW,
       ),
-      "author_required",
+      "unknown_author",
     );
     expect(await t.sql`select 1 from email_outbox where held_for_manager`).toHaveLength(0);
   });

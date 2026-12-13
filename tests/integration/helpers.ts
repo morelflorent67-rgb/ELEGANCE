@@ -51,7 +51,7 @@ export function connectTestDb(): TestDb {
     sql,
     async reset() {
       await sql.unsafe(`
-        truncate appointment_item, appointment, appointment_series, absence, closure, email_outbox, audit_log,
+        truncate salon_notice, appointment_item, appointment, appointment_series, absence, closure, email_outbox, audit_log,
                  loyalty_entry, payment, waitlist_offer, waitlist_entry, customer, auth_user, service_staff, service, staff, opening_hours, salon_settings, rate_limit
         restart identity cascade`);
       await sql.unsafe(seedSql);

@@ -16,13 +16,13 @@ export const MAX_ADJUSTED_AMOUNT_CENTS = 100_000;
 export interface AdjustAmountInput {
   appointmentId: string;
   /** Membre de l'équipe qui corrige (R-74). */
-  authorStaffId: string;
+  authorStaffId?: string | null;
   /** Montant encaissé en centimes, 0 compris ; null rétablit le prix de la carte. */
   amountCents: number | null;
 }
 
 /**
- * Refus : `invalid_amount`, `author_required` / `unknown_author`, `appointment_not_found`, `not_started` (RDV à venir),
+ * Refus : `invalid_amount`, `unknown_author` (auteur facultatif, D-135), `appointment_not_found`, `not_started` (RDV à venir),
  * `not_modifiable` (lapin ou annulé : il n'apporte rien au chiffre d'affaires). Rejouer le même montant ne journalise rien.
  */
 export async function adjustAppointmentAmount(

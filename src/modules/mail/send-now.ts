@@ -4,6 +4,7 @@ import type { Database } from "@/db/types";
 import { emailOutbox } from "@/db/schema";
 import { appSecret, siteUrl } from "@/lib/env";
 import { pushFromEnv } from "@/modules/push/from-env";
+import { processSalonNotices } from "@/modules/push/salon-notices";
 import { processOutbox } from "./worker";
 import { transportFromEnv } from "./transport-from-env";
 
@@ -12,6 +13,8 @@ import { transportFromEnv } from "./transport-from-env";
  * Ne lève jamais d'erreur : en cas d'échec, l'email reste dans la file et le cron le reprend.
  */
 export async function sendEmailsForAppointment(db: Database, appointmentId: string): Promise<void> {
+  // R-107 : l'avis au salon d'une action de client part tout de suite aussi (le cron reprend sinon).
+  await processSalonNotices(db, pushFromEnv());
   try {
     const rows = await db
       .select({ id: emailOutbox.id })

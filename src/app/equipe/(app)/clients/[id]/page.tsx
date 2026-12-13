@@ -15,7 +15,6 @@ import {
 } from "@/lib/format";
 import { planningStatus } from "@/modules/appointments/status";
 import { loadCustomerFile } from "@/modules/customers/staff-view";
-import { listActiveStaff } from "@/modules/staff";
 import { requireStaff } from "../../../_lib/session";
 import { EditCustomer } from "./edit-customer";
 
@@ -48,10 +47,7 @@ async function ClientFile({ params }: { params: PageProps<"/equipe/clients/[id]"
   await requireStaff();
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
-  const [file, team] = await Promise.all([
-    loadCustomerFile(db(), id.data),
-    listActiveStaff(db()),
-  ]);
+  const file = await loadCustomerFile(db(), id.data);
   if (!file) notFound();
 
   const now = new Date();
@@ -138,7 +134,6 @@ async function ClientFile({ params }: { params: PageProps<"/equipe/clients/[id]"
                   phone: file.phone,
                   email: file.email,
                 }}
-                team={team.map((m) => ({ id: m.id, firstName: m.firstName }))}
               />
             )}
           </div>

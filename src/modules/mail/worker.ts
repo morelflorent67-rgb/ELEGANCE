@@ -237,6 +237,8 @@ const modificationPayload = z.object({
   changedAt: z.iso.datetime(),
   // D-52 : présent quand le salon a déplacé le RDV.
   by: z.literal("salon").optional(),
+  // R-106 : le salon a changé les prestations, pas le créneau ; les prestations d'avant, pour « Avant ».
+  previousServices: z.array(z.string()).optional(),
 });
 
 /** Annulation : seul le salon laisse une trace dans la charge utile (D-52) ; une annulation groupée liste ses RDV (D-91). */
@@ -301,6 +303,7 @@ async function renderModification(
       calendarUrl: calendarUrl(appt, options),
       logoUrl: `${options.baseUrl}/email/entete.png`,
       changedBy: payload.data.by === "salon" ? "salon" : "customer",
+      previousServices: payload.data.previousServices ?? null,
     }),
   );
 }

@@ -4,7 +4,6 @@ import {
   STAFF_LOGIN,
   addAppointment,
   addCustomer,
-  chooseAuthor,
   loginTablet,
   newClient,
   openDay,
@@ -211,8 +210,8 @@ test.describe("planning du jour", () => {
   });
 });
 
-test.describe("R-33, R-74 : annuler et modifier au salon", () => {
-  test("annuler : le nom est exigé, l'email part, l'auteur est au journal", async ({ page }) => {
+test.describe("R-33, R-74 (D-135) : annuler et modifier au salon", () => {
+  test("annuler : l'email part, l'annulation est au journal signée « Équipe »", async ({ page }) => {
     tabletOnly(page);
     const day = openDay(1); // à moins de 48 h comme à plus : le salon n'a pas de délai
     const thomas = await addCustomer("Thomas", "Durand");
@@ -224,9 +223,6 @@ test.describe("R-33, R-74 : annuler et modifier au salon", () => {
     await fiche.getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(fiche.getByText("Annuler le rendez-vous de Thomas ?")).toBeVisible();
 
-    // R-74 : tant qu'aucun nom n'est choisi, on ne peut pas confirmer.
-    await expect(confirmButton(page)).toBeDisabled();
-    await chooseAuthor(page, "Enes");
     await expect(confirmButton(page)).toBeEnabled();
     await confirmButton(page).click();
 
@@ -240,8 +236,7 @@ test.describe("R-33, R-74 : annuler et modifier au salon", () => {
     const [entry] =
       await sql`select actor_type, actor_id from audit_log where action = 'appointment.cancelled'`;
     expect(entry.actor_type).toBe("staff");
-    const [enes] = await sql`select id from staff where first_name = 'Enes'`;
-    expect(entry.actor_id).toBe(enes.id);
+    expect(entry.actor_id).toBeNull(); // signé « Équipe » (D-135)
     const [mail] =
       await sql`select to_email, payload from email_outbox where type = 'cancellation'`;
     expect(mail.to_email).toBe(thomas.email);
@@ -257,7 +252,7 @@ test.describe("R-33, R-74 : annuler et modifier au salon", () => {
     await page.goto(planningUrl(day, id));
     await panel(page).getByRole("button", { name: "Annuler", exact: true }).click();
     await page.getByRole("button", { name: "Retour" }).click();
-    await expect(panel(page).getByRole("button", { name: "Modifier" })).toBeVisible();
+    await expect(panel(page).getByRole("button", { name: "Déplacer" })).toBeVisible();
     const [row] = await sql`select status from appointment where id = ${id}`;
     expect(row.status).toBe("confirmed");
   });
@@ -276,7 +271,7 @@ test.describe("R-33, R-74 : annuler et modifier au salon", () => {
     await loginTablet(page);
     await page.goto(planningUrl(day, id));
     const fiche = panel(page);
-    await fiche.getByRole("button", { name: "Modifier" }).click();
+    await fiche.getByRole("button", { name: "Déplacer" }).click();
     await expect(fiche.getByText("Déplacer le rendez-vous")).toBeVisible();
     await fiche
       .getByRole("group", { name: "Coiffeur" })
@@ -286,8 +281,6 @@ test.describe("R-33, R-74 : annuler et modifier au salon", () => {
     await page.getByRole("button", { name: `, 10:00`, exact: false }).first().click();
     await expect(fiche.getByText(/Nouveau créneau/)).toBeVisible();
 
-    await expect(confirmButton(page)).toBeDisabled(); // pas encore de nom
-    await chooseAuthor(page, "Orhan");
     await confirmButton(page).click();
     await expect(page.getByRole("status").filter({ hasText: "déplacé" })).toBeVisible();
 
@@ -318,7 +311,7 @@ test.describe("R-33, R-74 : annuler et modifier au salon", () => {
     await loginTablet(page);
     await page.goto(planningUrl(day, id));
     const fiche = panel(page);
-    await fiche.getByRole("button", { name: "Modifier" }).click();
+    await fiche.getByRole("button", { name: "Déplacer" }).click();
     await fiche
       .getByRole("group", { name: "Coiffeur" })
       .getByRole("button", { name: "Enes" })
@@ -327,7 +320,6 @@ test.describe("R-33, R-74 : annuler et modifier au salon", () => {
     await wanted.click();
     // Entre-temps, quelqu'un d'autre prend ce créneau.
     await addAppointment(hugo.email, { startsAt: parisIso(day, "11:00"), staff: "Enes" });
-    await chooseAuthor(page, "Orhan");
     await confirmButton(page).click();
     await expect(
       fiche.getByText("Ce créneau vient d'être pris. Choisissez-en un autre."),
@@ -355,12 +347,10 @@ test.describe("R-51, R-52 : les lapins", () => {
     await expect(fiche.getByText("Honoré", { exact: true })).toBeVisible();
     const [stored] = await sql`select status from appointment where id = ${id}`;
     expect(stored.status).toBe("confirmed");
-    await expect(fiche.getByRole("button", { name: "Modifier" })).toHaveCount(0);
+    await expect(fiche.getByRole("button", { name: "Déplacer" })).toHaveCount(0);
     await expect(fiche.getByRole("button", { name: "Annuler", exact: true })).toHaveCount(0);
 
     await fiche.getByRole("button", { name: "Signaler un lapin" }).click();
-    await expect(confirmButton(page)).toBeDisabled();
-    await chooseAuthor(page, "Kaan");
     await confirmButton(page).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Lapin signalé pour Thomas" }),
@@ -379,7 +369,6 @@ test.describe("R-51, R-52 : les lapins", () => {
 
     await page.goto(planningUrl(day, id));
     await panel(page).getByRole("button", { name: "Retirer le lapin" }).click();
-    await chooseAuthor(page, "Orhan");
     await confirmButton(page).click();
     await expect(page.getByRole("status").filter({ hasText: "Lapin retiré" })).toBeVisible();
     const [back] = await sql`select status from appointment where id = ${id}`;
@@ -388,7 +377,7 @@ test.describe("R-51, R-52 : les lapins", () => {
 });
 
 test.describe("R-26, R-27 : réserver pour un client par téléphone ou au comptoir", () => {
-  test("recherche d'un client inscrit, prestations, coiffeur, créneau, nom : le RDV est créé et confirmé par email", async ({
+  test("recherche d'un client inscrit, prestations, coiffeur, créneau : le RDV est créé et confirmé par email", async ({
     page,
   }) => {
     tabletOnly(page);
@@ -424,17 +413,13 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
 
     await page.getByRole("button", { name: "Semaine suivante" }).click();
     await slotButtons(page).first().click();
-    const confirm = page.getByRole("button", { name: /^(Confirmer|Qui réserve)/ });
-    await expect(confirm).toBeDisabled(); // R-74 : pas encore de nom
-    await chooseAuthor(page, "Taha", "Qui réserve ?");
     await page.getByRole("button", { name: /^Confirmer/ }).click();
-    await expect(page.getByText("Rendez-vous créé par Taha")).toBeVisible();
+    await expect(page.getByText("Rendez-vous créé")).toBeVisible();
 
     const [row] = await sql`
       select source, status, created_by_staff_id, customer_id from appointment`;
     expect(row).toMatchObject({ source: "salon", status: "confirmed", customer_id: thomas.id });
-    const [taha] = await sql`select id from staff where first_name = 'Taha'`;
-    expect(row.created_by_staff_id).toBe(taha.id);
+    expect(row.created_by_staff_id).toBeNull(); // « Équipe » (D-135)
     const items = await sql`select name_snapshot from appointment_item order by position`;
     expect(items.map((i) => i.name_snapshot)).toEqual(["Coupe homme", "Coloration"]);
     const [mail] = await sql`select to_email from email_outbox where type = 'confirmation'`;
@@ -479,14 +464,18 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
     await page.getByRole("button", { name: "Choisir Coupe homme", exact: true }).click();
     await page.getByRole("button", { name: "Semaine suivante" }).click();
     await slotButtons(page).first().click();
-    await chooseAuthor(page, "Taha", "Qui réserve ?");
     await page.getByRole("button", { name: /^Confirmer/ }).click();
     await expect(page.getByText(/aucune confirmation n’est envoyée/)).toBeVisible();
 
     const [row] = await sql`
       select a.for_name, c.origin, c.auth_user_id, c.phone
       from appointment a join customer c on c.id = a.customer_id`;
-    expect(row).toEqual({ for_name: "Inès", origin: "salon", auth_user_id: null, phone: "+33611223344" });
+    expect(row).toEqual({
+      for_name: "Inès",
+      origin: "salon",
+      auth_user_id: null,
+      phone: "+33611223344",
+    });
     const [{ n }] = await sql`select count(*)::int as n from email_outbox`;
     expect(n).toBe(0);
 
@@ -517,7 +506,9 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
     await expect(page.getByText(/Une fiche a déjà ce numéro/)).toBeVisible();
     await page.getByRole("button", { name: "Choisir", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`client=${thomas.id}`));
-    await expect(page.getByRole("region", { name: "Client" }).getByText("Thomas Durand")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Client" }).getByText("Thomas Durand"),
+    ).toBeVisible();
     const [{ n }] = await sql`select count(*)::int as n from customer`;
     expect(n).toBe(1);
   });
@@ -534,9 +525,8 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
     const pause = slotButtons(page).filter({ hasText: "Pause" });
     await expect(pause.first()).toBeVisible();
     await pause.first().click();
-    await chooseAuthor(page, "Taha", "Qui réserve ?");
     await page.getByRole("button", { name: /^Confirmer/ }).click();
-    await expect(page.getByText("Rendez-vous créé par Taha")).toBeVisible();
+    await expect(page.getByText("Rendez-vous créé")).toBeVisible();
     const [row] = await sql`
       select to_char(starts_at at time zone 'Europe/Paris', 'HH24:MI') as hhmm, source from appointment`;
     expect(row.source).toBe("salon");
@@ -558,7 +548,9 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
     await expect(
       page.getByText(/Pas d’email : demandez-le au client pour qu’il retrouve son historique/),
     ).toBeVisible();
-    await expect(page.locator("[data-duplicate-banner]")).toContainText("Doublon probable : même numéro que Yanis Benali");
+    await expect(page.locator("[data-duplicate-banner]")).toContainText(
+      "Doublon probable : même numéro que Yanis Benali",
+    );
     await page.goto("/equipe/reserver");
     await expect(async () => {
       await page.getByLabel("Nom, prénom ou téléphone").fill("");
@@ -570,7 +562,7 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
     await expect(page.getByText("Pas d’email", { exact: true })).toHaveCount(1);
   });
 
-  test("D-76 : l'équipe corrige une fiche sans compte (ajoute l'email), signée d'un prénom", async ({
+  test("D-76 : l'équipe corrige une fiche sans compte (ajoute l'email)", async ({
     page,
   }) => {
     tabletOnly(page);
@@ -585,8 +577,6 @@ test.describe("R-26, R-27 : réserver pour un client par téléphone ou au compt
       await expect(page.getByLabel("Email (facultatif)")).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 10_000 });
     await page.getByLabel("Email (facultatif)").fill("lina@exemple.fr");
-    await expect(page.getByRole("button", { name: "Enregistrer", exact: true })).toBeDisabled();
-    await chooseAuthor(page, "Enes", "Qui corrige ?");
     await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
     await expect(page.getByText("Fiche enregistrée.")).toBeVisible();
     await expect(page.getByText("lina@exemple.fr")).toBeVisible();
@@ -712,13 +702,17 @@ test.describe("R-73 : l'espace gérant demande un code", () => {
     await unlock(page);
     await page.getByLabel("Chercher un client").fill("tom dur");
     await page.getByRole("link", { name: /Tom Durand/ }).click();
-    await page.getByRole("region", { name: "Fusion" }).getByRole("button", { name: "Fusionner" }).click();
+    await page
+      .getByRole("region", { name: "Fusion" })
+      .getByRole("button", { name: "Fusionner" })
+      .click();
     await page.getByRole("dialog").getByRole("button", { name: "Fusionner" }).click();
     // La fiche qui a un compte reste : on y arrive.
     await expect(page).toHaveURL(new RegExp(`/equipe/gerant/clients/${thomas.id}`));
     const rows = await sql`select id from customer`;
     expect(rows.map((r) => r.id)).toEqual([thomas.id]);
-    const [{ n }] = await sql`select count(*)::int as n from appointment where customer_id = ${thomas.id}`;
+    const [{ n }] =
+      await sql`select count(*)::int as n from appointment where customer_id = ${thomas.id}`;
     expect(n).toBe(1);
   });
 
@@ -832,5 +826,141 @@ test.describe("mobile : la tablette reste lisible sur un téléphone", () => {
     await page.goto("/equipe/gerant");
     await expect(page.getByRole("heading", { name: "Code gérant" })).toBeVisible();
     await noOverflow();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Lot 35 : changer la prestation (R-106) et ajout rapide depuis le planning (D-137)
+
+test.describe("R-106 : changer la prestation depuis la fiche RDV", () => {
+  test("au-delà de la fermeture : avertissement, « Êtes-vous sûr ? », puis l'email « prestations modifiées »", async ({
+    page,
+  }) => {
+    tabletOnly(page);
+    const day = openDay(3);
+    const thomas = await addCustomer("Thomas", "Durand");
+    const id = await addAppointment(thomas.email, {
+      startsAt: parisIso(day, "18:30"),
+      staff: "Orhan",
+    });
+
+    await loginTablet(page);
+    await page.goto(planningUrl(day, id));
+    const fiche = panel(page);
+    await fiche.getByRole("button", { name: "Changer la prestation" }).click();
+    await fiche.getByRole("button", { name: /^Taillage barbe/ }).click();
+    await expect(fiche.getByText(/19:15/).first()).toBeVisible();
+    await confirmButton(page).click();
+
+    const sure = page.getByRole("alertdialog", { name: "Êtes-vous sûr ?" });
+    await expect(sure).toBeVisible();
+    await sure.getByRole("button", { name: "Non" }).click();
+    await expect(sure).toHaveCount(0);
+    const [unchanged] =
+      await sql`select count(*)::int as n from appointment_item where appointment_id = ${id}`;
+    expect(unchanged.n).toBe(1);
+
+    await confirmButton(page).click();
+    await page
+      .getByRole("alertdialog", { name: "Êtes-vous sûr ?" })
+      .getByRole("button", { name: "Oui" })
+      .click();
+    await expect(page.getByRole("status").filter({ hasText: /prestation/i })).toBeVisible();
+
+    const items =
+      await sql`select name_snapshot from appointment_item where appointment_id = ${id} order by position`;
+    expect(items.map((i) => i.name_snapshot)).toEqual(["Coupe homme", "Taillage barbe"]);
+    const [mail] = await sql`select payload from email_outbox where type = 'modification'`;
+    expect(mail.payload).toMatchObject({ by: "salon", previousServices: ["Coupe homme"] });
+  });
+});
+
+test.describe("R-108, D-137 : ajout rapide d'un RDV en touchant le planning", () => {
+  test("toucher une heure libre ouvre le panneau : client, prestation, « Réserver »", async ({
+    page,
+  }) => {
+    tabletOnly(page);
+    const day = openDay(3);
+    await addCustomer("Thomas", "Durand");
+
+    await loginTablet(page);
+    await page.goto(planningUrl(day));
+    const column = page.getByRole("group", { name: "Rendez-vous de Enes" });
+    const label = page.getByText("15:00", { exact: true }).filter({ visible: true }).first();
+    const labelBox = (await label.boundingBox())!;
+    const columnBox = (await column.boundingBox())!;
+    await page.mouse.click(columnBox.x + columnBox.width / 2, labelBox.y + labelBox.height / 2 + 4);
+
+    const quick = page.getByRole("complementary", { name: "Nouveau rendez-vous" });
+    await expect(quick).toBeVisible();
+    await expect(quick.getByLabel("Heure du rendez-vous")).toHaveText("15:00");
+    await quick.getByRole("button", { name: /minutes plus tard/ }).click();
+    await quick.getByRole("button", { name: /minutes plus tôt/ }).click();
+    await expect(quick.getByRole("button", { name: "Choisir un client" })).toBeDisabled();
+
+    await quick.getByLabel("Rechercher un client").fill("thomas dur");
+    await quick.getByRole("button", { name: /Thomas Durand/ }).click();
+    await quick.getByRole("button", { name: /^Coupe homme/ }).click();
+    await quick.getByRole("button", { name: "Réserver" }).click();
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: "Rendez-vous de Thomas ajouté à 15:00 avec Enes" }),
+    ).toBeVisible();
+
+    const [row] = await sql`
+      select a.starts_at, a.source, s.first_name from appointment a join staff s on s.id = a.staff_id`;
+    expect(row.first_name).toBe("Enes");
+    expect(row.source).toBe("salon");
+    expect(new Date(row.starts_at).toISOString()).toBe(
+      new Date(parisIso(day, "15:00")).toISOString(),
+    );
+    // R-107 : un RDV pris à la tablette n'est pas annoncé au gérant.
+    expect(await sql`select 1 from salon_notice`).toHaveLength(0);
+  });
+
+  test("toucher un RDV ouvre sa fiche, pas l'ajout rapide ; « Fermer » abandonne sans rien créer", async ({
+    page,
+  }) => {
+    tabletOnly(page);
+    const day = openDay(3);
+    const thomas = await addCustomer("Thomas", "Durand");
+    await addAppointment(thomas.email, { startsAt: parisIso(day, "10:00"), staff: "Orhan" });
+
+    await loginTablet(page);
+    await page.goto(planningUrl(day));
+    await block(page, /Thomas Durand/).click();
+    await expect(page.getByRole("complementary", { name: "Nouveau rendez-vous" })).toHaveCount(0);
+
+    const column = page.getByRole("group", { name: "Rendez-vous de Kaan" });
+    const box = (await column.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + 300);
+    const quick = page.getByRole("complementary", { name: "Nouveau rendez-vous" });
+    await expect(quick).toBeVisible();
+    await quick.getByRole("button", { name: "Fermer" }).click();
+    await expect(quick).toHaveCount(0);
+    const [{ n }] = await sql`select count(*)::int as n from appointment`;
+    expect(n).toBe(1);
+  });
+});
+
+test.describe("R-107 : le gérant choisit qui reçoit les notifications du salon", () => {
+  test("la case se coche sur la fiche d'un client qui a un compte", async ({ page }) => {
+    tabletOnly(page);
+    await setManagerCode("246810");
+    const gerant = await addCustomer("Ali", "Gérant");
+    await loginTablet(page);
+    await page.goto("/equipe/gerant");
+    await page.getByLabel("Code à 6 chiffres").fill("246810");
+    await page.getByRole("button", { name: "Déverrouiller" }).click();
+    await page.getByLabel("Chercher un client").fill("ali g");
+    await page.getByRole("link", { name: /Ali Gérant/ }).click();
+    const toggle = page.getByRole("switch", { name: "Recevoir les notifications du salon" });
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByText(/aucun téléphone/)).toBeVisible();
+    const [row] = await sql`select salon_notifications from customer where id = ${gerant.id}`;
+    expect(row.salon_notifications).toBe(true);
   });
 });

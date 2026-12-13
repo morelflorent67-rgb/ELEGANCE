@@ -26,7 +26,6 @@ import {
   unlockManagerAction,
   type SalonDayView,
 } from "../../actions";
-import { AuthorPicker } from "../_components/author-picker";
 import { SlotPicker, type PickedSalonSlot } from "../_components/slot-picker";
 
 type Member = { id: string; firstName: string };
@@ -80,7 +79,9 @@ function absenceLabel(a: ManagedAbsence): string {
   }
   const last = new Date(a.endsAt.getTime() - 12 * 3_600_000);
   const first = capitalize(formatDay(a.startsAt));
-  return formatDay(a.startsAt) === formatDay(last) ? first : `Du ${first.toLowerCase()} au ${formatDay(last)}`;
+  return formatDay(a.startsAt) === formatDay(last)
+    ? first
+    : `Du ${first.toLowerCase()} au ${formatDay(last)}`;
 }
 
 type Sheeted =
@@ -121,12 +122,10 @@ export function AbsencesBoard({
   const [startTime, setStartTime] = useState("14:00");
   const [endTime, setEndTime] = useState("16:00");
   const [motif, setMotif] = useState(MOTIFS[0]);
-  const [formAuthor, setFormAuthor] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Feuille d'action (supprimer, confier, déplacer, annuler) : l'auteur est choisi à chaque fois (R-74).
+  // Feuille d'action (supprimer, confier, déplacer, annuler) : rien ne part sans confirmation.
   const [sheet, setSheet] = useState<Sheeted | null>(null);
-  const [sheetAuthor, setSheetAuthor] = useState<string | null>(null);
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [choices, setChoices] = useState<StaffChoice[]>([]);
   const [moveStaffId, setMoveStaffId] = useState<string | null>(null);
@@ -143,7 +142,7 @@ export function AbsencesBoard({
   const onFailure = (code: Parameters<typeof teamMessage>[0]) => teamMessage(code);
 
   const declare = () => {
-    if (!staffId || !formAuthor) return;
+    if (!staffId) return;
     setFormError(null);
     setNotice(null);
     startTransition(async () => {
@@ -153,7 +152,6 @@ export function AbsencesBoard({
         endDate: hours ? startDate : endDate,
         ...(hours ? { startTime, endTime } : {}),
         reason: motif,
-        authorId: formAuthor,
       });
       if (!result.ok) {
         setFormError(onFailure(result.error));
@@ -167,14 +165,12 @@ export function AbsencesBoard({
             : " Aucun rendez-vous n’est touché."
         }`,
       );
-      setFormAuthor(null);
       router.refresh();
     });
   };
 
   const openSheet = (next: Sheeted) => {
     setSheetError(null);
-    setSheetAuthor(null);
     setSlot(null);
     setSheet(next);
     if (next.kind === "move") {
@@ -203,22 +199,20 @@ export function AbsencesBoard({
     [moveStaffId, moveAppointmentId],
   );
 
-  const sheetReady =
-    !!sheet && !!sheetAuthor && !pending && (sheet.kind !== "move" || slot !== null);
+  const sheetReady = !!sheet && !pending && (sheet.kind !== "move" || slot !== null);
 
   const confirmSheet = () => {
-    if (!sheet || !sheetAuthor) return;
+    if (!sheet) return;
     setSheetError(null);
     startTransition(async () => {
       let message = "";
       let result: TeamResult<{ held?: boolean }>;
       if (sheet.kind === "delete") {
-        result = await deleteAbsenceAction({ absenceId: sheet.absence.id, authorId: sheetAuthor });
+        result = await deleteAbsenceAction({ absenceId: sheet.absence.id });
         message = `Absence de ${sheet.absence.staffFirstName} supprimée. Ses créneaux sont rouverts.`;
       } else if (sheet.kind === "cancel") {
         result = await cancelAppointmentAsSalon({
           appointmentId: sheet.item.id,
-          authorId: sheetAuthor,
         });
         message = `Rendez-vous de ${sheet.item.customerName} annulé`;
       } else if (sheet.kind === "colleague") {
@@ -226,7 +220,6 @@ export function AbsencesBoard({
           appointmentId: sheet.item.id,
           staffId: sheet.colleague.id,
           startsAt: sheet.item.startsAt.toISOString(),
-          authorId: sheetAuthor,
         });
         message = `Rendez-vous de ${sheet.item.customerName} confié à ${sheet.colleague.firstName}`;
       } else if (slot) {
@@ -234,7 +227,6 @@ export function AbsencesBoard({
           appointmentId: sheet.item.id,
           staffId: moveStaffId ?? "any",
           startsAt: slot.iso,
-          authorId: sheetAuthor,
         });
         message = `Rendez-vous de ${sheet.item.customerName} déplacé au ${slot.dayLabel.toLowerCase()}, ${slot.time}`;
       } else {
@@ -277,7 +269,7 @@ export function AbsencesBoard({
     });
   };
 
-  const canDeclare = !!staffId && !!formAuthor && !pending;
+  const canDeclare = !!staffId && !pending;
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto md:flex md:overflow-hidden">
@@ -398,13 +390,6 @@ export function AbsencesBoard({
           </select>
         </Field>
 
-        <AuthorPicker
-          team={team}
-          value={formAuthor}
-          onChange={setFormAuthor}
-          label="Qui déclare l’absence ?"
-        />
-
         {formError ? (
           <p role="alert" className="border border-brick p-3 text-[14px] leading-normal">
             {formError}
@@ -421,10 +406,7 @@ export function AbsencesBoard({
           ) : (
             <ul>
               {absences.map((a) => (
-                <li
-                  key={a.id}
-                  className="flex items-center gap-3 border-b border-line-subtle py-3"
-                >
+                <li key={a.id} className="flex items-center gap-3 border-b border-line-subtle py-3">
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-[15px]">{a.staffFirstName}</span>
                     <span className="text-[12px] text-stone">
@@ -455,9 +437,7 @@ export function AbsencesBoard({
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-[20px] font-light">Rendez-vous à traiter</h2>
           <span className="text-[13px] text-stone">
-            {toHandle.length === 0
-              ? "Tout est traité"
-              : `${toHandle.length} à traiter`}
+            {toHandle.length === 0 ? "Tout est traité" : `${toHandle.length} à traiter`}
           </span>
         </div>
         <p className="text-[14px] leading-normal text-stone">
@@ -618,7 +598,6 @@ export function AbsencesBoard({
               </div>
             ) : null}
 
-            <AuthorPicker team={team} value={sheetAuthor} onChange={setSheetAuthor} />
             {sheetError ? (
               <p role="alert" className="border border-brick p-3 text-[14px] leading-normal">
                 {sheetError}
@@ -628,7 +607,12 @@ export function AbsencesBoard({
               <button type="button" onClick={closeSheet} className={`${ghost} h-[52px]`}>
                 Retour
               </button>
-              <button type="button" disabled={!sheetReady} onClick={confirmSheet} className={primary}>
+              <button
+                type="button"
+                disabled={!sheetReady}
+                onClick={confirmSheet}
+                className={primary}
+              >
                 {pending ? "…" : "Confirmer"}
               </button>
             </div>

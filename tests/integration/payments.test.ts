@@ -98,11 +98,14 @@ describe("R-89 : envoyer le montant de la fiche au terminal", () => {
     expect(terminal.sent[0].amountCents).toBe(1500);
   });
 
-  it("refuse sans auteur ou avec un auteur inconnu (R-74)", async () => {
+  it("refuse un auteur inconnu ; sans auteur, l'encaissement part signé « Équipe » (R-74, D-135)", async () => {
     const a = await book("10:00");
-    await expectRefused(pay(a.id, EVENING, ""), "author_required");
     await expectRefused(pay(a.id, EVENING, "00000000-0000-4000-8000-00000000ffff"), "unknown_author");
     expect(terminal.sent).toHaveLength(0);
+    await pay(a.id, EVENING, "");
+    expect(terminal.sent).toHaveLength(1);
+    const [row] = await t.sql`select started_by_staff_id from payment`;
+    expect(row.started_by_staff_id).toBeNull();
   });
 
   it("refuse un RDV qui n'a pas commencé, un lapin, un RDV annulé ou inconnu", async () => {
@@ -332,13 +335,13 @@ describe("R-93 : annuler sur le terminal", () => {
     expect(terminal.terminated).toBe(0);
   });
 
-  it("exige un auteur", async () => {
+  it("s'annule sans auteur : signé « Équipe » (D-135)", async () => {
     const a = await book("10:00");
     const started = await pay(a.id);
-    await expectRefused(
-      cancelPayment(t.db, terminal, { paymentId: started.id, authorStaffId: "" }, EVENING),
-      "author_required",
-    );
+    const result = await cancelPayment(t.db, terminal, { paymentId: started.id }, EVENING);
+    expect(result.status).toBe("cancelled");
+    const [entry] = await t.sql`select actor_id from audit_log where action = 'payment.cancelled'`;
+    expect(entry.actor_id).toBeNull();
   });
 });
 
@@ -460,7 +463,7 @@ describe("R-94 : encaissement hors rendez-vous", () => {
     await expectRefused(walkIn({ staffId: "00000000-0000-4000-8000-00000000ffff" }), "unknown_staff");
     await t.sql`update staff set active = false where id = ${ENES}`;
     await expectRefused(walkIn({ staffId: ENES, authorStaffId: ORHAN }), "unknown_staff");
-    await expectRefused(walkIn({ authorStaffId: "" }), "author_required");
+    await expectRefused(walkIn({ authorStaffId: "00000000-0000-4000-8000-00000000ffff" }), "unknown_author");
     expect(terminal.sent).toHaveLength(0);
   });
 

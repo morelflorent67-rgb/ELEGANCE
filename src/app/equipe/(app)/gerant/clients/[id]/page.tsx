@@ -8,11 +8,13 @@ import { db } from "@/db/client";
 import { capitalize, formatDay } from "@/lib/format";
 import { loadCustomerFile } from "@/modules/customers/staff-view";
 import { getLoyaltyCard } from "@/modules/loyalty";
+import { salonNotificationStatus } from "@/modules/push/salon-notices";
 import { referralViewFor } from "@/modules/referral/referral";
 import { managerUnlocked, requireStaff } from "../../../../_lib/session";
 import { LoyaltyCard } from "./loyalty-card";
 import { ReferralPanel } from "./referral-panel";
 import { ManagerClientActions } from "./manager-client-actions";
+import { SalonNotificationsPanel } from "./salon-notifications-panel";
 
 export const metadata: Metadata = { title: "Client · espace gérant" };
 
@@ -47,6 +49,7 @@ async function ManagerClient({
   const now = new Date();
   const loyalty = await getLoyaltyCard(db(), file.id, now);
   const referral = loyalty.enabled ? await referralViewFor(db(), file.id, now) : null;
+  const notifications = file.hasAccount ? await salonNotificationStatus(db(), file.id) : null;
   const upcoming = file.appointments.filter(
     (a) => a.status === "confirmed" && a.endsAt > now,
   ).length;
@@ -93,6 +96,14 @@ async function ManagerClient({
         ) : null}
 
         {referral && referral.points > 0 ? <ReferralPanel customerId={file.id} view={referral} /> : null}
+
+        {notifications ? (
+          <SalonNotificationsPanel
+            customerId={file.id}
+            enabled={notifications.enabled}
+            devices={notifications.devices}
+          />
+        ) : null}
 
         <ManagerClientActions
           customerId={file.id}

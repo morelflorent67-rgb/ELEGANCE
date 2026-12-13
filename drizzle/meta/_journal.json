@@ -155,6 +155,20 @@
       "when": 1796195639016,
       "tag": "0021_push_device_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797152620057,
+      "tag": "0022_author_optional",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797153504226,
+      "tag": "0023_salon_notices",
+      "breakpoints": true
     }
   ]
 }

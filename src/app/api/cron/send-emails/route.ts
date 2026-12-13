@@ -9,6 +9,7 @@ import { scheduleReviewInvitations } from "@/modules/mail/review-invitations";
 import { transportFromEnv } from "@/modules/mail/transport-from-env";
 import { scheduleWinbackEmails } from "@/modules/mail/winback";
 import { pushFromEnv } from "@/modules/push/from-env";
+import { processSalonNotices } from "@/modules/push/salon-notices";
 import { processWaitlist } from "@/modules/waitlist";
 
 // Passage du cron : fait avancer la liste d'attente (offres expirées, places à proposer, D-100), programme les
@@ -35,8 +36,11 @@ export async function GET(request: Request) {
     push: pushFromEnv(),
     limit: 200,
   });
+  // R-107 : les avis au salon restés en attente.
+  const salonNotices = await processSalonNotices(database, pushFromEnv());
   return Response.json({
     ...result,
+    salonNotices,
     reviewInvitations,
     winback,
     inactivePurged: inactive.purged,
