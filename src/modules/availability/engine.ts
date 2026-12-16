@@ -60,6 +60,11 @@ export function checkSlot(
     durationMinutes: number;
     audience: Audience;
     now: Date;
+    /**
+     * R-110 : correction d'un RDV en cours ou passé par le salon, premier début permis (au lieu de maintenant).
+     * Ignoré pour le public « online ».
+     */
+    notBefore?: Date;
   },
 ): SlotCheck {
   const { settings } = snapshot;
@@ -67,7 +72,8 @@ export function checkSlot(
   const { staffId, startsAt, durationMinutes, audience, now } = input;
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
 
-  if (startsAt < now) return { ok: false, reason: "in_past" };
+  const earliest = audience === "salon" && input.notBefore ? input.notBefore : now;
+  if (startsAt < earliest) return { ok: false, reason: "in_past" };
 
   if (audience === "online") {
     if (startsAt.getTime() < now.getTime() + settings.minNoticeMinutes * 60_000) {
@@ -118,10 +124,12 @@ export function slotsForDay(
     staffIds: string[];
     audience: Audience;
     now: Date;
+    /** R-110 : voir `checkSlot`. */
+    notBefore?: Date;
   },
 ): Slot[] {
   const { settings } = snapshot;
-  const { date, durationMinutes, staffIds, audience, now } = input;
+  const { date, durationMinutes, staffIds, audience, now, notBefore } = input;
   const step = stepFor(settings, audience);
   const slots: Slot[] = [];
 
@@ -133,7 +141,7 @@ export function slotsForDay(
     for (let minute = first; minute + durationMinutes <= range.to; minute += step) {
       const startsAt = localInstant(date, minute, settings.timezone).toJSDate();
       const free = staffIds.filter(
-        (staffId) => checkSlot(snapshot, { staffId, startsAt, durationMinutes, audience, now }).ok,
+        (staffId) => checkSlot(snapshot, { staffId, startsAt, durationMinutes, audience, now, notBefore }).ok,
       );
       if (free.length > 0) {
         slots.push({ startsAt, staffIds: free, inBreak: inBreak(minute, minute + durationMinutes) });

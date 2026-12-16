@@ -18,6 +18,7 @@ import {
   type DragColumn,
   type DropProblem,
 } from "@/lib/drag-move";
+import type { MoveTiming } from "@/lib/correction";
 
 // Glisser-déposer d'un RDV dans le planning (D-110, R-95), sans bibliothèque : événements de pointeur.
 // Au toucher, un appui long (250 ms) lance le glisser ; un doigt qui bouge avant fait défiler le planning comme
@@ -30,6 +31,8 @@ const SCROLL_PX = 12;
 export interface DragState {
   id: string;
   duration: number;
+  /** D'où part le RDV (R-110) : il décide si le passé est permis. */
+  timing: MoveTiming;
   origin: { staffId: string; startMinute: number };
   /** Où le bloc tomberait (aligné sur la grille), ou null hors des colonnes. */
   target: { staffId: string; startMinute: number } | null;
@@ -42,7 +45,7 @@ export interface DragOptions {
   gridStart: number;
   gridEnd: number;
   step: number;
-  /** Minute actuelle si le jour affiché est aujourd'hui : on ne dépose pas dans le passé. */
+  /** Minute actuelle si le jour affiché est aujourd'hui (le passé dépend du RDV, R-110). */
   nowMinute: number | null;
   pxPerMinute: number;
   /** Décalage du haut de la grille (px) : les blocs sont posés 8 px plus bas que l'heure. */
@@ -55,6 +58,7 @@ export interface DragOptions {
 interface Pending {
   id: string;
   duration: number;
+  timing: MoveTiming;
   origin: { staffId: string; startMinute: number };
   pointerId: number;
   kind: string;
@@ -106,6 +110,7 @@ function createController(
           duration: active.duration,
           movingId: active.id,
           nowMinute: o.nowMinute,
+          timing: active.timing,
         }),
       };
     }
@@ -141,7 +146,14 @@ function createController(
   const begin = () => {
     const p = pending;
     if (!p || active) return;
-    active = { id: p.id, duration: p.duration, origin: p.origin, target: p.origin, problem: null };
+    active = {
+      id: p.id,
+      duration: p.duration,
+      timing: p.timing,
+      origin: p.origin,
+      target: p.origin,
+      problem: null,
+    };
     setDrag(active);
     document.body.style.userSelect = "none";
     try {
@@ -208,7 +220,13 @@ function createController(
       if (element) columnEls.set(staffId, element);
       else columnEls.delete(staffId);
     },
-    blockProps: (appt: { id: string; staffId: string; startMinute: number; endMinute: number }) => ({
+    blockProps: (appt: {
+      id: string;
+      staffId: string;
+      startMinute: number;
+      endMinute: number;
+      timing: MoveTiming;
+    }) => ({
       onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
         if (pending) return;
         if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -217,6 +235,7 @@ function createController(
         pending = {
           id: appt.id,
           duration: appt.endMinute - appt.startMinute,
+          timing: appt.timing,
           origin: { staffId: appt.staffId, startMinute: appt.startMinute },
           pointerId: event.pointerId,
           kind,

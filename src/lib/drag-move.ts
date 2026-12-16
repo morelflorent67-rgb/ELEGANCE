@@ -1,4 +1,6 @@
-// Glisser-déposer d'un RDV dans le planning (D-110, R-95). Fonctions pures : elles disent où tombe le bloc et si cet
+import type { MoveTiming } from "./correction";
+
+// Glisser-déposer d'un RDV dans le planning (D-110, R-95, R-110). Fonctions pures : elles disent où tombe le bloc et si cet
 // endroit est libre, pour que la tablette l'annonce avant le dépôt. Le serveur reste seul juge (R-23, R-13, horaires).
 
 export interface DragColumn {
@@ -7,7 +9,7 @@ export interface DragColumn {
   absences: { startMinute: number; endMinute: number }[];
 }
 
-export type DropProblem = "occupied" | "absent" | "closed" | "past";
+export type DropProblem = "occupied" | "absent" | "closed" | "past" | "future";
 
 /** Le bloc s'aligne sur la grille des créneaux du salon (heure pile, demie…) et reste dans la journée affichée. */
 export function snapMinute(
@@ -24,9 +26,10 @@ const overlaps = (aStart: number, aEnd: number, bStart: number, bEnd: number) =>
   aStart < bEnd && bStart < aEnd;
 
 /**
- * Pourquoi le RDV ne peut pas tomber là, ou null si l'endroit paraît libre : dans le passé (jour courant), hors des
- * horaires ou à cheval sur la pause, sur une absence, sur un autre RDV du coiffeur. Un RDV voisin qui touche sans
- * chevaucher ne gêne pas.
+ * Pourquoi le RDV ne peut pas tomber là, ou null si l'endroit paraît libre : un RDV à venir dans le passé, un RDV
+ * terminé à une heure pas encore commencée (R-110 : il se corrige seulement vers le passé ; un RDV en cours va
+ * partout), hors des horaires ou à cheval sur la pause, sur une absence, sur un autre RDV du coiffeur. Un RDV voisin
+ * qui touche sans chevaucher ne gêne pas.
  */
 export function dropProblem(input: {
   columns: DragColumn[];
@@ -34,13 +37,16 @@ export function dropProblem(input: {
   target: { staffId: string; startMinute: number };
   duration: number;
   movingId: string;
-  /** Minute actuelle du jour affiché (jour courant seulement) : on ne dépose pas avant. */
+  /** Minute actuelle du jour affiché (jour courant seulement ; null pour un autre jour). */
   nowMinute: number | null;
+  /** D'où part le RDV (R-110) ; « à venir » par défaut. */
+  timing?: MoveTiming;
 }): DropProblem | null {
-  const { columns, ranges, target, duration, movingId, nowMinute } = input;
+  const { columns, ranges, target, duration, movingId, nowMinute, timing = "upcoming" } = input;
   const start = target.startMinute;
   const end = start + duration;
-  if (nowMinute !== null && start < nowMinute) return "past";
+  if (timing === "upcoming" && nowMinute !== null && start < nowMinute) return "past";
+  if (timing === "over" && nowMinute !== null && start > nowMinute) return "future";
   // R-105 : la pause (trou entre deux plages d'ouverture) se réserve à la tablette ; avant l'ouverture et après la
   // fermeture, c'est fermé.
   if (ranges.length === 0 || start < ranges[0].from || end > Math.max(...ranges.map((r) => r.to))) {
@@ -74,6 +80,7 @@ export const DROP_PROBLEM_LABEL: Record<DropProblem, string> = {
   absent: "Absent",
   closed: "Fermé",
   past: "Passé",
+  future: "Pas encore",
 };
 
 /** Vrai quand la position ne change rien (même coiffeur, même heure). */

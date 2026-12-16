@@ -24,7 +24,10 @@ export {
 } from "./adjust-amount";
 export {
   countNoShows,
+  correctionFloor,
   loadSalonMovable,
+  salonMoveWindow,
+  type MoveWindow,
   markNoShow,
   salonCancelAppointment,
   salonRescheduleAppointment,

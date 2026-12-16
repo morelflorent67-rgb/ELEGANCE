@@ -174,8 +174,8 @@ test.describe("R-95 : glisser un RDV à la souris", () => {
     await expect(page.getByRole("complementary").getByText("Thomas Durand")).toBeVisible();
   });
 
-  test("un RDV terminé ne se glisse pas", async ({ page }) => {
-    const day = pastOpenDay(3);
+  test("un RDV terminé depuis plus de 7 jours ne se glisse pas (R-110)", async ({ page }) => {
+    const day = pastOpenDay(9);
     const thomas = await addCustomer("Thomas", "Durand");
     await addAppointment(thomas.email, { startsAt: parisIso(day, "10:00") });
     await loginTablet(page);
@@ -184,6 +184,62 @@ test.describe("R-95 : glisser un RDV à la souris", () => {
     await expect(ghost(page)).toHaveCount(0);
     await page.mouse.up();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+
+test.describe("R-110 : corriger l'heure d'un RDV passé", () => {
+  async function setupPast(page: Page) {
+    const day = pastOpenDay(3);
+    const thomas = await addCustomer("Thomas", "Durand");
+    const id = await addAppointment(thomas.email, {
+      startsAt: parisIso(day, "10:00"),
+      staff: "Orhan",
+      service: "Coupe homme",
+    });
+    await loginTablet(page);
+    return { day, id };
+  }
+
+  test("un RDV terminé se glisse vers une autre heure passée ; la confirmation le dit et aucun email ne part", async ({
+    page,
+  }) => {
+    const { day, id } = await setupPast(page);
+    await page.goto(`/equipe?jour=${day}`);
+    await mouseDrag(page, block(page, "10:00", "Orhan"), { staff: "Enes", minutesLater: 4 * 60 }, false);
+    await expect(ghost(page)).not.toHaveAttribute("data-problem", /.+/);
+    await page.mouse.up();
+
+    const dialog = page.getByRole("dialog", { name: "Confirmer le déplacement" });
+    await expect(dialog).toContainText("Corriger le rendez-vous de Thomas");
+    await expect(dialog).toContainText("déjà commencé ou passé");
+    await expect(dialog).toContainText("le client ne reçoit aucun email");
+    await dialog.getByRole("button", { name: "Corriger", exact: true }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "déplacé à 14:00 avec Enes · heure déjà passée : aucun email" }),
+    ).toBeVisible();
+
+    const moved = await startOf(id);
+    expect(moved.starts_at.toISOString()).toBe(new Date(parisIso(day, "14:00")).toISOString());
+    expect(await sql`select 1 from email_outbox where type = 'modification'`).toHaveLength(0);
+    await expect(block(page, "14:00", "Enes")).toBeVisible();
+  });
+
+  test("« Déplacer » dans la fiche propose les créneaux passés et corrige sans email", async ({ page }) => {
+    const { day, id } = await setupPast(page);
+    await page.goto(`/equipe?jour=${day}&rdv=${id}`);
+    const fiche = page.getByRole("complementary");
+    await fiche.getByRole("button", { name: "Déplacer", exact: true }).click();
+    await expect(fiche.getByRole("note")).toContainText("déjà commencé ou passé");
+    await fiche.getByRole("group", { name: "Coiffeur" }).getByRole("button", { name: "Enes", exact: true }).click();
+    await fiche.getByRole("button", { name: /, 15:00$/ }).click();
+    await fiche.getByRole("button", { name: "Confirmer", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "aucun email au client" })).toBeVisible();
+
+    const moved = await startOf(id);
+    expect(moved.starts_at.toISOString()).toBe(new Date(parisIso(day, "15:00")).toISOString());
+    const [enes] = await sql`select id from staff where first_name = 'Enes'`;
+    expect(moved.staff_id).toBe(enes.id);
+    expect(await sql`select 1 from email_outbox where type = 'modification'`).toHaveLength(0);
   });
 });
 

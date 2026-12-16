@@ -29,6 +29,9 @@ export type DomainErrorCode =
   // Actions du salon (R-26, R-33, R-51, R-52, R-73, R-74)
   | "unknown_author"
   | "appointment_over"
+  // Correction d'un RDV en cours ou passé (R-110)
+  | "correction_too_old"
+  | "correction_not_past"
   | "not_started"
   | "not_no_show"
   | "customer_not_blockable"

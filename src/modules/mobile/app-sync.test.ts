@@ -30,6 +30,8 @@ describe("copies de fichiers du site dans l'app", () => {
 const SALON_ONLY = new Set([
   "unknown_author",
   "appointment_over",
+  "correction_too_old", // R-110
+  "correction_not_past", // R-110
   "not_started",
   "not_no_show",
   "customer_not_blockable",

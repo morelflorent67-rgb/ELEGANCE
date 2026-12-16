@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { CORRECTION_DAYS } from "@/lib/correction";
 import { capitalize, formatDay, formatDuration, formatPrice, formatTime } from "@/lib/format";
 import { centsToEuroInput, parseEuros } from "@/lib/money";
 import type { CatalogService, StaffChoice } from "@/modules/catalog";
@@ -26,6 +27,13 @@ import { PaymentBlock } from "./payment-block";
 import { SeriesForm } from "./series-form";
 import { ServicesChange } from "./services-change";
 import { SlotPicker, type PickedSalonSlot } from "./slot-picker";
+
+/** « AAAA-MM-JJ » décalé de `days` jours (R-110 : premier jour d'une correction). */
+const addDays = (date: string, days: number) => {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
 
 type Mode =
   | "idle"
@@ -215,13 +223,18 @@ export function AppointmentPanel({
           ? `Montant ${adjusted.adjusted ? "corrigé" : "rétabli"} pour ${firstName(appointment.customerName)} : ${formatPrice(adjusted.amountCents)}.`
           : "";
       } else if (mode === "move" && slot) {
-        result = await rescheduleAppointmentAsSalon({
+        const moved = await rescheduleAppointmentAsSalon({
           appointmentId: appointment.id,
           staffId: moveStaffId ?? "any",
           startsAt: slot.iso,
         });
+        result = moved;
         message = `Rendez-vous de ${firstName(appointment.customerName)} déplacé au ${slot.dayLabel.toLowerCase()}, ${slot.time} · ${
-          appointment.hasEmail ? "le client reçoit un email." : NO_EMAIL
+          moved.ok && moved.pastTime
+            ? "heure déjà passée : aucun email au client."
+            : appointment.hasEmail
+              ? "le client reçoit un email."
+              : NO_EMAIL
         }`;
       } else {
         return;
@@ -357,7 +370,11 @@ export function AppointmentPanel({
   const a = appointment;
   const when = `${capitalize(formatDay(a.startsAt))} · ${formatTime(a.startsAt)}`;
   const started = a.status !== "upcoming" && a.status !== "cancelled";
+  // R-33 : annuler ou répéter un RDV à venir ou en cours. R-110 : déplacer aussi un RDV terminé depuis 7 jours au plus
+  // (correction de l'heure).
   const canChange = a.status === "upcoming" || a.status === "in_progress";
+  const canMove = a.moveTiming !== null;
+  const correcting = a.moveTiming === "in_progress" || a.moveTiming === "over";
   const canNoShow = a.status === "in_progress" || a.status === "honored";
   // R-53 : le montant se corrige une fois le RDV commencé, tant qu'il compte (ni lapin ni annulé).
   const canAdjust = a.status === "in_progress" || a.status === "honored";
@@ -518,6 +535,11 @@ export function AppointmentPanel({
 
         {mode === "idle" ? (
           <div className="mt-6 flex flex-col gap-2.5 lg:mt-auto lg:pt-6">
+            {canMove && !canChange ? (
+              <button type="button" onClick={() => open("move")} className={ghostButton}>
+                Déplacer
+              </button>
+            ) : null}
             {canChange ? (
               <div className="grid grid-cols-2 gap-2.5">
                 <button type="button" onClick={() => open("move")} className={ghostButton}>
@@ -739,6 +761,15 @@ export function AppointmentPanel({
             ) : null}
             {mode === "move" ? (
               <div className="flex flex-col gap-3.5">
+                {correcting ? (
+                  <p
+                    role="note"
+                    className="border border-amber-400/50 p-3 text-[13px] leading-normal text-amber-200"
+                  >
+                    Ce rendez-vous est déjà commencé ou passé : vous corrigez son heure. Vers une
+                    heure déjà passée, le client ne reçoit aucun email.
+                  </p>
+                ) : null}
                 <p className="text-[13px] leading-normal text-stone">
                   Appelez d’abord le client. Un email lui confirme le nouveau créneau ; pour un
                   rendez-vous à traiter, il attend la confirmation du gérant.
@@ -773,6 +804,7 @@ export function AppointmentPanel({
                   onPick={setSlot}
                   reloadKey={`${moveStaffId}:${reloadKey}`}
                   compact
+                  {...(correcting ? { earliest: addDays(today, -CORRECTION_DAYS) } : {})}
                 />
                 {slot ? (
                   <p role="status" className="text-[14px] text-ivory">

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { MoveTiming } from "./correction";
 import { dropProblem, sameSpot, snapMinute, touchesBreak, type DragColumn } from "./drag-move";
 
 // R-95 : glisser-déposer d'un RDV. Ces fonctions annoncent l'endroit où le bloc tombe et s'il est libre ; le serveur
@@ -19,7 +20,11 @@ const columns: DragColumn[] = [
   },
   { staffId: "enes", appointments: [], absences: [] },
 ];
-const ask = (staffId: string, startMinute: number, over: { duration?: number; movingId?: string; nowMinute?: number | null } = {}) =>
+const ask = (
+  staffId: string,
+  startMinute: number,
+  over: { duration?: number; movingId?: string; nowMinute?: number | null; timing?: MoveTiming } = {},
+) =>
   dropProblem({
     columns,
     ranges,
@@ -27,6 +32,7 @@ const ask = (staffId: string, startMinute: number, over: { duration?: number; mo
     duration: over.duration ?? 30,
     movingId: over.movingId ?? "a1",
     nowMinute: over.nowMinute ?? null,
+    ...(over.timing ? { timing: over.timing } : {}),
   });
 
 describe("snapMinute : le bloc s'aligne sur la grille", () => {
@@ -89,6 +95,32 @@ describe("dropProblem : où le RDV peut tomber", () => {
 
   it("refuse un coiffeur inconnu", () => {
     expect(ask("kaan", 11 * 60)).toBe("closed");
+  });
+});
+
+describe("R-110 : un RDV commencé se corrige vers le passé", () => {
+  const nowMinute = 14 * 60;
+
+  it("un RDV à venir ne va toujours pas dans le passé", () => {
+    expect(ask("enes", 11 * 60, { nowMinute, timing: "upcoming" })).toBe("past");
+  });
+
+  it("un RDV en cours va dans le passé comme dans l'avenir", () => {
+    expect(ask("enes", 11 * 60, { nowMinute, timing: "in_progress" })).toBeNull();
+    expect(ask("enes", 16 * 60, { nowMinute, timing: "in_progress" })).toBeNull();
+  });
+
+  it("un RDV terminé ne va que vers une heure déjà commencée", () => {
+    expect(ask("enes", 11 * 60, { nowMinute, timing: "over" })).toBeNull();
+    expect(ask("enes", 14 * 60, { nowMinute, timing: "over" })).toBeNull();
+    expect(ask("enes", 14 * 60 + 30, { nowMinute, timing: "over" })).toBe("future");
+  });
+
+  it("un autre jour (passé), tout endroit libre convient ; les autres contrôles restent", () => {
+    expect(ask("enes", 11 * 60, { timing: "over" })).toBeNull();
+    expect(ask("orhan", 15 * 60, { timing: "over" })).toBe("occupied");
+    expect(ask("orhan", 17 * 60, { timing: "over" })).toBe("absent");
+    expect(ask("enes", 9 * 60, { timing: "over" })).toBe("closed");
   });
 });
 

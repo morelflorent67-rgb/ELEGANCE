@@ -226,6 +226,8 @@ export async function applyReschedule(
     actor: ChangeActor;
     /** L'email du client attend la confirmation du gérant (R-43, D-56). */
     holdEmails?: boolean;
+    /** R-110 : correction par le salon d'un RDV en cours ou passé, premier début permis (au lieu de maintenant). */
+    notBefore?: Date;
   },
   now: Date,
 ): Promise<RescheduledAppointment> {
@@ -261,6 +263,7 @@ export async function applyReschedule(
       durationMinutes,
       audience: input.audience,
       now,
+      ...(input.notBefore ? { notBefore: input.notBefore } : {}),
     }),
   }));
   const free = checks.filter((c) => c.result.ok).map((c) => c.staffId);
@@ -307,7 +310,9 @@ export async function applyReschedule(
     .select({ email: customer.email })
     .from(customer)
     .where(eq(customer.id, row.customerId));
-  if (owner?.email) {
+  // R-110 : une correction vers une heure déjà commencée ou passée ne s'annonce pas au client (ni email ni rappel).
+  const pastTime = input.startsAt.getTime() <= now.getTime();
+  if (owner?.email && !pastTime) {
     const names = await tx
       .select({ id: staff.id, firstName: staff.firstName })
       .from(staff)

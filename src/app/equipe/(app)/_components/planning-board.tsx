@@ -216,6 +216,9 @@ export function PlanningBoard({
         date: day.date,
         startMinute,
         inBreak: touchesBreak(day.ranges, startMinute, appt.endMinute - appt.startMinute),
+        // R-110 : un RDV commencé qu'on corrige, et une nouvelle heure déjà commencée (aucun email).
+        correction: appt.moveTiming !== null && appt.moveTiming !== "upcoming",
+        pastTime: day.date < today || (isToday && nowMinute !== null && startMinute <= nowMinute),
       });
     },
   });
@@ -446,8 +449,9 @@ export function PlanningBoard({
                     const tall = height >= 70;
                     const on = appt.id === selectedId;
                     const tone = blockTone(appt);
-                    // R-95 : seuls les RDV que le salon peut encore déplacer se glissent.
-                    const movable = appt.status === "upcoming" || appt.status === "in_progress";
+                    // R-95, R-110 : seuls les RDV que le salon peut encore déplacer se glissent (terminés : 7 jours).
+                    const timing = appt.moveTiming;
+                    const movable = timing !== null;
                     const dragging = drag?.id === appt.id;
                     return (
                       <button
@@ -458,12 +462,13 @@ export function PlanningBoard({
                           setDraft(null);
                           setSelectedId(on ? null : appt.id);
                         }}
-                        {...(movable
+                        {...(timing
                           ? blockProps({
                               id: appt.id,
                               staffId: col.staff.id,
                               startMinute: appt.startMinute,
                               endMinute: appt.endMinute,
+                              timing,
                             })
                           : {})}
                         aria-pressed={on}

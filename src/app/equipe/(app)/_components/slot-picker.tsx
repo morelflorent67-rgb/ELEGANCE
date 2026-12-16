@@ -35,12 +35,15 @@ export function SlotPicker({
   onPick,
   reloadKey,
   compact = false,
+  earliest,
 }: {
   load: (from: string, days: number) => Promise<TeamResult<{ days: SalonDayView[] }>>;
   /** « AAAA-MM-JJ », heure de Paris. */
   today: string;
   /** Jour affiché au départ (ex. le jour du RDV qu'on déplace). */
   startDate?: string;
+  /** Premier jour qu'on peut afficher, « AAAA-MM-JJ » (aujourd'hui par défaut ; plus tôt pour une correction, R-110). */
+  earliest?: string;
   value: string | null;
   onPick: (slot: PickedSalonSlot) => void;
   /** Change quand les prestations ou le coiffeur changent : les créneaux sont relus. */
@@ -48,8 +51,9 @@ export function SlotPicker({
   /** Panneau étroit : jours sur deux rangées, créneaux sur 3 colonnes. */
   compact?: boolean;
 }) {
+  const first = earliest && earliest < today ? earliest : today;
   const [week, setWeek] = useState(() =>
-    weekStart(startDate && startDate >= today ? startDate : today),
+    weekStart(startDate && startDate >= first ? startDate : today),
   );
   const [days, setDays] = useState<SalonDayView[]>([]);
   const [selected, setSelected] = useState<string | null>(startDate ?? null);
@@ -81,7 +85,7 @@ export function SlotPicker({
   }, [load, week, reloadKey]);
 
   const day = days.find((d) => d.date === selected);
-  const canGoBack = week > weekStart(today);
+  const canGoBack = week > weekStart(first);
 
   return (
     <div className="flex flex-col gap-3.5">

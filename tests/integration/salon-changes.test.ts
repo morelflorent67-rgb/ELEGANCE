@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { DomainError, type DomainErrorCode } from "../../src/lib/domain-error";
+import { getSlotsForRange } from "../../src/modules/availability";
+import { loadDayPlanning } from "../../src/modules/planning";
 import {
   cancelAppointment,
   createAppointment,
@@ -401,7 +403,7 @@ describe("R-33 : le salon modifie à tout moment (jour, heure, coiffeur : D-51)"
     expect(await audit("appointment.rescheduled")).toHaveLength(0);
   });
 
-  it("refuse un RDV terminé, annulé, ou sans auteur", async () => {
+  it("refuse un RDV terminé envoyé vers l'avenir (R-110), annulé, ou sans auteur", async () => {
     const created = await book();
     const input = {
       appointmentId: created.id,
@@ -424,10 +426,149 @@ describe("R-33 : le salon modifie à tout moment (jour, heure, coiffeur : D-51)"
         { ...input, startsAt: paris("2026-11-04", "10:00") },
         finished,
       ),
-      "appointment_over",
+      "correction_not_past",
     );
     await salonCancelAppointment(t.db, { appointmentId: created.id, authorStaffId: ENES }, NOW);
     await expectRefused(salonRescheduleAppointment(t.db, input, NOW), "not_modifiable");
+  });
+});
+
+describe("R-110 : le salon corrige l'heure d'un RDV en cours ou passé (7 jours)", () => {
+  const AFTERNOON = paris(TUESDAY, "15:00");
+  const correct = (appointmentId: string, startsAt: Date, now: Date, staffId = ORHAN) =>
+    salonRescheduleAppointment(t.db, { appointmentId, staffId, startsAt }, now);
+  const mailsOf = (id: string) =>
+    t.sql`select type from email_outbox where appointment_id = ${id} order by created_at`;
+
+  it("corrige un RDV terminé vers un créneau passé, sans email ni rappel, et l'écrit au journal", async () => {
+    const created = await book();
+    const before = await mailsOf(created.id);
+    const result = await correct(created.id, paris(TUESDAY, "11:00"), AFTERNOON, ENES);
+    expect(result).toMatchObject({ changed: true, staffId: ENES });
+    const [row] = await t.sql`select staff_id, starts_at, ends_at, status from appointment where id = ${created.id}`;
+    expect(new Date(row.starts_at).toISOString()).toBe(paris(TUESDAY, "11:00").toISOString());
+    expect(new Date(row.ends_at).toISOString()).toBe(paris(TUESDAY, "11:30").toISOString());
+    expect(row.status).toBe("confirmed");
+    expect(await mailsOf(created.id)).toEqual(before);
+    const [entry] = await audit("appointment.rescheduled");
+    expect(entry).toMatchObject({ actor_type: "staff", actor_id: null, entity_id: created.id });
+  });
+
+  it("accepte un créneau en cours (déjà commencé), refuse un créneau à venir pour un RDV terminé", async () => {
+    const created = await book();
+    await expectRefused(correct(created.id, paris(TUESDAY, "15:30"), AFTERNOON), "correction_not_past");
+    const result = await correct(created.id, paris(TUESDAY, "15:00"), AFTERNOON);
+    expect(result.changed).toBe(true);
+  });
+
+  it("un RDV en cours va vers le passé sans email, ou vers l'avenir avec l'email du salon", async () => {
+    const created = await book({ startsAt: paris(TUESDAY, "14:30") });
+    const now = paris(TUESDAY, "14:40");
+    await correct(created.id, paris(TUESDAY, "13:30"), now);
+    expect(await outbox("modification")).toHaveLength(0);
+    await correct(created.id, paris(TUESDAY, "16:00"), paris(TUESDAY, "13:40"));
+    const mails = await outbox("modification");
+    expect(mails).toHaveLength(1);
+    expect(mails[0].payload).toMatchObject({ by: "salon", startsAt: paris(TUESDAY, "16:00").toISOString() });
+  });
+
+  it("un RDV à venir ne va toujours pas dans le passé", async () => {
+    const created = await book({ startsAt: paris(TUESDAY, "16:00") });
+    await expectRefused(correct(created.id, paris(TUESDAY, "11:00"), AFTERNOON), "in_past");
+  });
+
+  it("garde les contrôles : coiffeur déjà pris dans le passé, salon fermé, hors horaires", async () => {
+    const created = await book();
+    const other = await createCustomer(t.sql);
+    await book({ customerId: other, staffId: ENES, startsAt: paris(TUESDAY, "11:00") });
+    await expectRefused(correct(created.id, paris(TUESDAY, "11:00"), AFTERNOON, ENES), "slot_unavailable");
+    await expectRefused(correct(created.id, paris(TUESDAY, "09:00"), AFTERNOON), "outside_hours");
+    await expectRefused(correct(created.id, paris("2026-11-02", "10:00"), AFTERNOON), "closed"); // lundi
+  });
+
+  it("jusqu'à 7 jours en arrière, à partir de minuit heure de Paris", async () => {
+    const created = await book(); // mardi 3 novembre, 10 h
+    // Mardi 10 novembre : la fenêtre part du mardi 3 à minuit.
+    await correct(created.id, paris(TUESDAY, "11:00"), paris("2026-11-10", "15:00"));
+    // Mercredi 11 novembre : la fenêtre part du mercredi 4 ; le RDV du 3 ne se corrige plus.
+    await expectRefused(
+      correct(created.id, paris("2026-11-04", "11:00"), paris("2026-11-11", "08:00")),
+      "correction_too_old",
+    );
+    const later = await book({ startsAt: paris("2026-11-04", "10:00"), staffId: ENES });
+    await expectRefused(
+      correct(later.id, paris(TUESDAY, "14:00"), paris("2026-11-11", "08:00"), ENES),
+      "in_past",
+    );
+  });
+
+  it("un lapin ou un RDV annulé ne se corrige pas", async () => {
+    const created = await book();
+    await markNoShow(t.db, { appointmentId: created.id }, AFTERNOON);
+    await expectRefused(correct(created.id, paris(TUESDAY, "11:00"), AFTERNOON), "not_modifiable");
+  });
+
+  it("« Déplacer » charge un RDV terminé pour la correction seulement, avec sa fenêtre", async () => {
+    const created = await book();
+    await expectRefused(loadSalonMovable(t.db, created.id, AFTERNOON), "appointment_over");
+    const moving = await loadSalonMovable(t.db, created.id, AFTERNOON, { correction: true });
+    expect(moving.window).toEqual({
+      timing: "over",
+      notBefore: paris("2026-10-27", "00:00"),
+      notAfter: AFTERNOON,
+    });
+  });
+
+  it("« Déplacer » propose les créneaux passés de la fenêtre, et rien après maintenant pour un RDV terminé", async () => {
+    const created = await book();
+    const moving = await loadSalonMovable(t.db, created.id, AFTERNOON, { correction: true });
+    const [day] = await getSlotsForRange(t.db, {
+      from: TUESDAY,
+      days: 1,
+      serviceIds: [],
+      staffId: ENES,
+      audience: "salon",
+      now: AFTERNOON,
+      moving: { appointmentId: created.id, services: moving.services, durationMinutes: moving.durationMinutes },
+      correction: { notBefore: moving.window.notBefore, notAfter: moving.window.notAfter },
+    });
+    const times = day.slots.map((slot) => slot.startsAt.getTime());
+    expect(times).toContain(paris(TUESDAY, "10:00").getTime());
+    expect(times).toContain(paris(TUESDAY, "15:00").getTime());
+    expect(times).not.toContain(paris(TUESDAY, "15:15").getTime());
+  });
+
+  it("le planning dit quels RDV se déplacent : à venir, en cours, terminés depuis 7 jours au plus", async () => {
+    const done = await book();
+    const running = await book({ startsAt: paris(TUESDAY, "15:00"), staffId: ENES });
+    const next = await book({ startsAt: paris(TUESDAY, "16:00") });
+    const other = await createCustomer(t.sql);
+    const noShow = await book({ customerId: other, startsAt: paris(TUESDAY, "11:00") });
+    await markNoShow(t.db, { appointmentId: noShow.id }, AFTERNOON);
+    const timing = async (now: Date) => {
+      const day = await loadDayPlanning(t.db, TUESDAY, now);
+      const all = day.columns.flatMap((c) => c.appointments);
+      return Object.fromEntries(all.map((a) => [a.id, a.moveTiming]));
+    };
+    expect(await timing(AFTERNOON)).toEqual({
+      [done.id]: "over",
+      [running.id]: "in_progress",
+      [next.id]: "upcoming",
+      [noShow.id]: null,
+    });
+    expect((await timing(paris("2026-11-11", "08:00")))[done.id]).toBeNull();
+  });
+
+  it("le site ne déplace jamais vers le passé", async () => {
+    const created = await book({ startsAt: paris("2026-11-10", "10:00") });
+    await expectRefused(
+      rescheduleAppointment(
+        t.db,
+        { customerId, appointmentId: created.id, staffId: ORHAN, startsAt: paris(TUESDAY, "11:00") },
+        AFTERNOON,
+      ),
+      "in_past",
+    );
   });
 });
 

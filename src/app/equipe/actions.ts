@@ -352,7 +352,9 @@ export async function fetchSalonStaffChoices(
   }
   return asStaff(async () => {
     if (parsed.data.appointmentId) {
-      const moving = await loadSalonMovable(db(), parsed.data.appointmentId);
+      const moving = await loadSalonMovable(db(), parsed.data.appointmentId, new Date(), {
+        correction: true,
+      });
       return { ok: true, choices: await loadStaffChoicesFor(db(), moving.services) };
     }
     return { ok: true, choices: await loadStaffChoices(db(), parsed.data.serviceIds!, "salon") };
@@ -377,7 +379,10 @@ export async function fetchSalonDays(
   }
   return asStaff(async () => {
     const { appointmentId, ...range } = parsed.data;
-    const moving = appointmentId ? await loadSalonMovable(db(), appointmentId) : undefined;
+    // R-110 : un RDV en cours ou terminé se corrige aussi vers un créneau passé des 7 derniers jours.
+    const moving = appointmentId
+      ? await loadSalonMovable(db(), appointmentId, new Date(), { correction: true })
+      : undefined;
     const days = await getSlotsForRange(db(), {
       ...range,
       audience: "salon",
@@ -388,6 +393,14 @@ export async function fetchSalonDays(
               services: moving.services,
               durationMinutes: moving.durationMinutes,
             },
+            ...(moving.window.timing === "upcoming"
+              ? {}
+              : {
+                  correction: {
+                    notBefore: moving.window.notBefore,
+                    notAfter: moving.window.notAfter,
+                  },
+                }),
           }
         : {}),
     });
@@ -482,10 +495,11 @@ export async function quickBookAction(
 /**
  * `held` : le rendez-vous était à traiter (absence, fermeture…) ou avait déjà un email retenu : l'email du client attend
  * la confirmation du gérant (R-43, D-56) au lieu de partir tout de suite (D-52).
+ * `pastTime` : correction vers une heure déjà commencée ou passée (R-110) : aucun email au client.
  */
 export async function rescheduleAppointmentAsSalon(
   input: unknown,
-): Promise<TeamResult<{ changed: boolean; held: boolean }>> {
+): Promise<TeamResult<{ changed: boolean; held: boolean; pastTime: boolean }>> {
   const parsed = z
     .object({ appointmentId: uuid, staffId, startsAt: isoInstant, authorId: z.string().optional() })
     .safeParse(input);
@@ -503,7 +517,8 @@ export async function rescheduleAppointmentAsSalon(
       after(() => sendEmailsForAppointment(db(), parsed.data.appointmentId));
     }
     if (result.changed) after(() => wakeWaitlist(db())); // D-100 : l'ancien créneau est libre
-    return { ok: true, changed: result.changed, held: hold && result.changed };
+    const pastTime = result.startsAt.getTime() <= Date.now();
+    return { ok: true, changed: result.changed, held: hold && result.changed && !pastTime, pastTime };
   });
 }
 
@@ -513,7 +528,7 @@ export async function rescheduleAppointmentAsSalon(
  */
 export async function moveAppointmentByDragAction(
   input: unknown,
-): Promise<TeamResult<{ changed: boolean; held: boolean }>> {
+): Promise<TeamResult<{ changed: boolean; held: boolean; pastTime: boolean }>> {
   const parsed = z
     .object({
       appointmentId: uuid,

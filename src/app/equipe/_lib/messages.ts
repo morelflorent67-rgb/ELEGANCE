@@ -31,6 +31,9 @@ const MESSAGES: Partial<Record<TeamError, string>> = {
   series_empty: "Aucune de ces dates n'est libre : rien n'a été réservé.",
   appointment_not_found: "Ce rendez-vous n'existe plus.",
   appointment_over: "Ce rendez-vous est terminé : il ne se modifie plus.",
+  correction_too_old: "Ce rendez-vous date de plus de 7 jours : il ne se corrige plus.",
+  correction_not_past:
+    "Ce rendez-vous est terminé : il se corrige seulement vers une heure déjà commencée ou passée.",
   not_modifiable: "Ce rendez-vous est déjà annulé ou signalé : il ne se modifie plus.",
   not_started: "Le rendez-vous n'a pas encore commencé.",
   not_no_show: "Ce rendez-vous n'est pas signalé comme un lapin.",

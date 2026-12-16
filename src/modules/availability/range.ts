@@ -25,11 +25,16 @@ interface RangeInput {
    * et il ne bloque pas son propre nouveau créneau.
    */
   moving?: { appointmentId: string; services: ServiceRow[]; durationMinutes: number };
+  /**
+   * R-110 : correction d'un RDV en cours ou passé par le salon. `notBefore` : premier début permis (au lieu de
+   * maintenant) ; `notAfter` : dernier début permis (un RDV terminé ne va que vers un créneau déjà commencé).
+   */
+  correction?: { notBefore: Date; notAfter: Date | null };
 }
 
 /** Créneaux de plusieurs jours d'affilée, avec une seule lecture de la base. Jours fermés ou complets : liste vide. */
 export async function getSlotsForRange(db: Database, input: RangeInput): Promise<DaySlots[]> {
-  const { from, days, serviceIds, staffId, audience, moving } = input;
+  const { from, days, serviceIds, staffId, audience, moving, correction } = input;
   const now = input.now ?? new Date();
 
   const services = moving
@@ -63,7 +68,8 @@ export async function getSlotsForRange(db: Database, input: RangeInput): Promise
       staffIds,
       audience,
       now,
-    }),
+      ...(correction ? { notBefore: correction.notBefore } : {}),
+    }).filter((slot) => !correction?.notAfter || slot.startsAt.getTime() <= correction.notAfter.getTime()),
     closed: openRangesOn(snapshot, date).length === 0,
   }));
 }

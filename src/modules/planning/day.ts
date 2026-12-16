@@ -3,10 +3,17 @@ import { alias } from "drizzle-orm/pg-core";
 import { DateTime } from "luxon";
 import type { Database } from "@/db/types";
 import { absence, appointment, appointmentItem, customer, staff } from "@/db/schema";
+import type { MoveTiming } from "@/lib/correction";
+import { DomainError } from "@/lib/domain-error";
 import { capitalize, formatDay, parisDate } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
-import { planningStatus, type PlanningStatus } from "@/modules/appointments/status";
+import {
+  planningStatus,
+  type PlanningStatus,
+  type StoredStatus,
+} from "@/modules/appointments/status";
 import { loadSettings, loadSnapshot, openRangesOn } from "@/modules/availability";
+import { salonMoveWindow } from "@/modules/booking/salon-changes";
 import { latestPaymentsFor, type PaymentView } from "@/modules/payments";
 import { listActiveStaff, type TeamMember } from "@/modules/staff/team";
 
@@ -46,6 +53,11 @@ export interface PlanningAppointment {
   source: "online" | "salon";
   /** R-51 : honoré par défaut une fois passé. */
   status: PlanningStatus;
+  /**
+   * Le salon peut le déplacer (R-33, R-95), et d'où il part : à venir, en cours, ou terminé dans les 7 jours pour une
+   * correction (R-110) ; null sinon (annulé, lapin, terminé depuis plus longtemps).
+   */
+  moveTiming: MoveTiming | null;
   /** R-52 : lapins déjà signalés pour ce client, ce RDV compris s'il en est un. */
   noShowCount: number;
   /** R-52 : réservation en ligne bloquée par le gérant. */
@@ -191,6 +203,7 @@ async function hydrate(
       note: row.note,
       source: row.source,
       status: planningStatus(row, now),
+      moveTiming: moveTimingOf(row, now, zone),
       noShowCount: noShowCount.get(row.customerId) ?? 0,
       blocked: row.blocked,
       bookedBy: row.bookedBy,
@@ -198,6 +211,19 @@ async function hydrate(
       payment: payments.get(row.id) ?? null,
     };
   });
+}
+
+function moveTimingOf(
+  row: { status: StoredStatus; startsAt: Date; endsAt: Date },
+  now: Date,
+  timezone: string,
+): MoveTiming | null {
+  try {
+    return salonMoveWindow(row, now, timezone).timing;
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
 }
 
 /** Le planning d'un jour (« AAAA-MM-JJ », heure de Paris) : une colonne par coiffeur actif. */

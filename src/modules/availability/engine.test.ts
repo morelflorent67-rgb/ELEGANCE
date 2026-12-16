@@ -370,3 +370,40 @@ describe("R-105 : la pause est réservable au salon, jamais en ligne", () => {
     expect(flag("13:00")).toBe(false);
   });
 });
+
+describe("R-110 : le salon corrige vers le passé, jamais le site", () => {
+  const now = at("2026-11-03", "15:00");
+  const check = (audience: Audience, notBefore?: Date) =>
+    checkSlot(makeSnapshot(), {
+      staffId: ORHAN,
+      startsAt: at("2026-11-03", "11:00"),
+      durationMinutes: 30,
+      audience,
+      now,
+      ...(notBefore ? { notBefore } : {}),
+    });
+
+  it("sans fenêtre, le passé reste refusé, même au salon", () => {
+    expect(check("salon")).toEqual({ ok: false, reason: "in_past" });
+  });
+
+  it("au salon, le passé est permis à partir du premier début donné", () => {
+    expect(check("salon", at("2026-11-03", "00:00"))).toEqual({ ok: true });
+    expect(check("salon", at("2026-11-03", "11:30"))).toEqual({ ok: false, reason: "in_past" });
+  });
+
+  it("en ligne, la fenêtre est ignorée", () => {
+    expect(check("online", at("2026-11-03", "00:00"))).toEqual({ ok: false, reason: "in_past" });
+  });
+
+  it("les créneaux passés du jour apparaissent au salon avec la fenêtre, toujours dans les horaires", () => {
+    const slots = day("2026-11-03", {
+      audience: "salon",
+      now,
+      notBefore: at("2026-11-03", "00:00"),
+    });
+    expect(times(slots)[0]).toBe("10:00");
+    expect(times(slots)).toContain("14:30");
+    expect(times(day("2026-11-03", { audience: "salon", now }))[0]).toBe("15:00");
+  });
+});

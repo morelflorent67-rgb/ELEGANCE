@@ -18,6 +18,10 @@ export interface PendingMove {
   startMinute: number;
   /** Le nouvel horaire touche la pause (R-105) : la confirmation le rappelle. */
   inBreak?: boolean;
+  /** R-110 : le RDV est déjà commencé ou passé : c'est une correction. */
+  correction?: boolean;
+  /** R-110 : la nouvelle heure est déjà commencée : aucun email ne part. */
+  pastTime?: boolean;
 }
 
 /**
@@ -47,7 +51,9 @@ export function MoveConfirm({
         minute: move.startMinute,
       });
       if (!result.ok) return setError(teamMessage(result.error));
-      const email = result.held
+      const email = result.pastTime
+        ? "heure déjà passée : aucun email au client."
+        : result.held
         ? "l’email attend la confirmation du gérant."
         : move.hasEmail
           ? "le client reçoit un email."
@@ -67,8 +73,13 @@ export function MoveConfirm({
         className="flex max-h-[88dvh] w-full max-w-[480px] flex-col gap-4 overflow-y-auto border border-line-strong bg-charcoal p-6 animate-panel-in"
       >
         <h2 className="text-[18px] font-light leading-snug">
-          Déplacer le rendez-vous de {move.customerFirstName} ?
+          {move.correction ? "Corriger" : "Déplacer"} le rendez-vous de {move.customerFirstName} ?
         </h2>
+        {move.correction ? (
+          <p role="note" className="border border-amber-400/50 p-3 text-[13px] leading-normal text-amber-200">
+            Ce rendez-vous est déjà commencé ou passé : vous corrigez son heure.
+          </p>
+        ) : null}
         <p className="text-[15px] leading-normal text-ivory-soft">
           De {move.fromTime} avec {move.fromStaffName}
           <br />à <span className="text-ivory">{move.toTime}</span>
@@ -87,8 +98,9 @@ export function MoveConfirm({
           </p>
         ) : null}
         <p className="text-[13px] leading-normal text-stone">
-          Appelez d’abord le client. Un email lui confirme le nouveau créneau ; pour un rendez-vous
-          à traiter, il attend la confirmation du gérant.
+          {move.pastTime
+            ? "La nouvelle heure est déjà passée : le client ne reçoit aucun email."
+            : "Appelez d’abord le client. Un email lui confirme le nouveau créneau ; pour un rendez-vous à traiter, il attend la confirmation du gérant."}
         </p>
         {error ? (
           <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
@@ -110,7 +122,7 @@ export function MoveConfirm({
             onClick={confirm}
             className="h-[52px] bg-ivory text-[11px] font-medium uppercase tracking-[0.2em] text-ink disabled:bg-disabled disabled:text-stone-dark"
           >
-            {pending ? "…" : "Déplacer"}
+            {pending ? "…" : move.correction ? "Corriger" : "Déplacer"}
           </button>
         </div>
       </section>

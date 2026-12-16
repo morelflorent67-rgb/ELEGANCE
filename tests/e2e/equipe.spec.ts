@@ -347,7 +347,8 @@ test.describe("R-51, R-52 : les lapins", () => {
     await expect(fiche.getByText("Honoré", { exact: true })).toBeVisible();
     const [stored] = await sql`select status from appointment where id = ${id}`;
     expect(stored.status).toBe("confirmed");
-    await expect(fiche.getByRole("button", { name: "Déplacer" })).toHaveCount(0);
+    // R-110 : un RDV terminé depuis moins de 7 jours se corrige (« Déplacer »), mais ne s'annule pas.
+    await expect(fiche.getByRole("button", { name: "Déplacer" })).toBeVisible();
     await expect(fiche.getByRole("button", { name: "Annuler", exact: true })).toHaveCount(0);
 
     await fiche.getByRole("button", { name: "Signaler un lapin" }).click();
