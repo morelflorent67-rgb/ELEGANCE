@@ -4,9 +4,9 @@ Ce document permet de reprendre le travail dans une **8 décembre 2026 : app pub
 
 **nouvelle conversation**, sans rien perdre. Il se met à jour à la fin de chaque lot.
 
-**29 décembre 2026 : lot 38 (R-111, R-112, D-141 à D-144), sur la branche `lot-38`, PAS ENCORE déployé : Florent valide d'abord les images des emails.**
-- **Fait** : échange de RDV commencés ou passés entre coiffeurs (glisser sur un RDV pris, ou « Changer de coiffeur »), sans email ; mode clair / sombre de la tablette (bouton dans la barre) ; les 9 emails refaits ; cause de l'absence d'invitations à un avis trouvée (`review_url` vide sur le serveur) et corrigée par la migration 0025.
-- **Au déploiement** : `update.sh` applique la migration **0025**, qui **active les invitations à un avis** : les clients venus dans les 3 jours précédents la reçoivent aussi. Vérifier ensuite `/api/health` (`reviewLink: true`) et s'envoyer un vrai email (Gmail et iPhone) : le rendu n'a été vu que dans un navigateur.
+**29 décembre 2026 : lot 38 (R-111, R-112, D-141 à D-144), fusionné dans `main` (72d73ae) et **déployé le 29 décembre 2026** (`update.sh`, migration 0025 appliquée ; accueil, réservation, tablette 200, `/api/health` ok avec `reviewLink: true`).**
+- **Fait** : échange de RDV commencés ou passés entre coiffeurs (glisser sur un RDV pris, ou « Changer de coiffeur »), sans email ; vers un coiffeur libre, c'est un simple déplacement (R-110) ; mode clair / sombre de la tablette (bouton dans la barre) ; les 9 emails refaits aux couleurs de l'app, en aplats et sans photo (validés par Florent) ; lien d'avis Google posé.
+- **À vérifier** : les **premières invitations à un avis** partent le 30 décembre à partir de 8 h (une trentaine, visites du 29) : contrôler `email_outbox` (`review_invitation`, `sent`). Regarder un vrai email dans Gmail et sur iPhone : le rendu n'a été vu que dans un navigateur.
 - **Reste** : montrer au salon l'échange et le mode clair sur l'iPad.
 
 **16 décembre 2026 : lot 37, corriger l'heure d'un RDV en cours ou passé (R-110, D-140), demande du client, commité dans `main` (9b5ae3c) et **déployé le 16 décembre 2026** (`update.sh`, aucune migration ; accueil, `/api/health` et tablette 200).** Choix validés par Florent : tablette seulement, glisser-déposer et « Déplacer », **7 jours en arrière** au plus, **aucun email** quand la nouvelle heure est déjà passée, lapins et annulés exclus.
