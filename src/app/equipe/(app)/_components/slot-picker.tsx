@@ -194,13 +194,13 @@ export function SlotPicker({
                   on
                     ? "border-ivory bg-ivory text-ink"
                     : slot.inBreak
-                      ? "border-dashed border-amber-400/50 text-ivory hover:bg-graphite-light"
+                      ? "border-dashed border-warn/50 text-ivory hover:bg-graphite-light"
                       : "border-line-strong text-ivory hover:bg-graphite-light"
                 }`}
               >
                 {slot.time}
                 {slot.inBreak ? (
-                  <span className={`text-[10px] uppercase leading-none tracking-[0.12em] ${on ? "text-ink" : "text-amber-300/80"}`}>
+                  <span className={`text-[10px] uppercase leading-none tracking-[0.12em] ${on ? "text-ink" : "text-warn"}`}>
                     Pause
                   </span>
                 ) : null}

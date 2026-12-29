@@ -243,6 +243,64 @@ test.describe("R-110 : corriger l'heure d'un RDV passé", () => {
   });
 });
 
+test.describe("R-111 : échanger des RDV passés entre coiffeurs", () => {
+  async function setupPair(page: Page) {
+    const day = pastOpenDay(3);
+    const thomas = await addCustomer("Thomas", "Durand");
+    const karim = await addCustomer("Karim", "Benali");
+    const mine = await addAppointment(thomas.email, {
+      startsAt: parisIso(day, "10:00"),
+      staff: "Orhan",
+      service: "Coupe homme",
+    });
+    const other = await addAppointment(karim.email, {
+      startsAt: parisIso(day, "10:00"),
+      staff: "Enes",
+      service: "Coupe homme",
+    });
+    await loginTablet(page);
+    return { day, mine, other };
+  }
+  async function expectExchanged(mine: string, other: string) {
+    const [orhan] = await sql`select id from staff where first_name = 'Orhan'`;
+    const [enes] = await sql`select id from staff where first_name = 'Enes'`;
+    await expect.poll(async () => (await startOf(mine)).staff_id).toBe(enes.id);
+    expect((await startOf(other)).staff_id).toBe(orhan.id);
+    expect(await sql`select 1 from email_outbox where type = 'modification'`).toHaveLength(0);
+  }
+
+  test("glisser sur le RDV d'un autre coiffeur propose l'échange, sans email", async ({ page }) => {
+    const { day, mine, other } = await setupPair(page);
+    await page.goto(`/equipe?jour=${day}`);
+    await mouseDrag(page, block(page, "10:00", "Orhan"), { staff: "Enes", minutesLater: 0 }, false);
+    await expect(ghost(page)).toHaveAttribute("data-exchange", "true");
+    await expect(ghost(page)).toContainText("Échanger");
+    await page.mouse.up();
+
+    const dialog = page.getByRole("dialog", { name: "Confirmer le déplacement" });
+    await expect(dialog).toContainText("Échanger ces rendez-vous");
+    await expect(dialog).toContainText("Thomas Durand");
+    await expect(dialog).toContainText("Karim Benali");
+    await expect(dialog).toContainText("aucun message ne part aux clients");
+    const [orhan] = await sql`select id from staff where first_name = 'Orhan'`;
+    expect((await startOf(mine)).staff_id).toBe(orhan.id);
+    await dialog.getByRole("button", { name: "Échanger", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "échangés entre Orhan et Enes" })).toBeVisible();
+    await expectExchanged(mine, other);
+  });
+
+  test("« Changer de coiffeur » dans la fiche fait le même échange", async ({ page }) => {
+    const { day, mine, other } = await setupPair(page);
+    await page.goto(`/equipe?jour=${day}&rdv=${mine}`);
+    const fiche = page.getByRole("complementary");
+    await fiche.getByRole("button", { name: "Changer de coiffeur" }).click();
+    await expect(fiche.getByRole("button", { name: /^Taha/ })).toBeDisabled();
+    await fiche.getByRole("button", { name: /^Enes/ }).filter({ hasText: "Échange avec Karim B." }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Échanger", exact: true }).click();
+    await expectExchanged(mine, other);
+  });
+});
+
 test.describe("R-95 : glisser au toucher (appui long)", () => {
   /** Joue un geste tactile avec des événements de pointeur (Safari et Chrome les traitent pareil). */
   async function touch(

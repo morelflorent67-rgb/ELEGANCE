@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   dropProblem,
+  exchangeFor,
   LONG_PRESS_MS,
   MOUSE_SLOP_PX,
   sameSpot,
@@ -17,6 +18,7 @@ import {
   TOUCH_SLOP_PX,
   type DragColumn,
   type DropProblem,
+  type Exchange,
 } from "@/lib/drag-move";
 import type { MoveTiming } from "@/lib/correction";
 
@@ -37,6 +39,8 @@ export interface DragState {
   /** Où le bloc tomberait (aligné sur la grille), ou null hors des colonnes. */
   target: { staffId: string; startMinute: number } | null;
   problem: DropProblem | null;
+  /** L'endroit est pris, mais les RDV commencés peuvent s'échanger (R-111). */
+  exchange: Exchange | null;
 }
 
 export interface DragOptions {
@@ -52,7 +56,12 @@ export interface DragOptions {
   topOffset: number;
   scrollRef: RefObject<HTMLElement | null>;
   /** Dépôt sur un endroit libre et différent : ouvre la confirmation. Un dépôt sur un endroit refusé ne fait rien. */
-  onDrop: (move: { id: string; staffId: string; startMinute: number }) => void;
+  onDrop: (move: {
+    id: string;
+    staffId: string;
+    startMinute: number;
+    exchange: Exchange | null;
+  }) => void;
 }
 
 interface Pending {
@@ -95,29 +104,27 @@ function createController(
     }
     let next: DragState;
     if (!found) {
-      next = { ...active, target: null, problem: null };
+      next = { ...active, target: null, problem: null, exchange: null };
     } else {
       const raw = o.gridStart + (y - found.rect.top - o.topOffset) / o.pxPerMinute - pending.grabMinutes;
       const startMinute = snapMinute(raw, o.step, { min: o.gridStart, max: o.gridEnd }, active.duration);
       const target = { staffId: found.staffId, startMinute };
-      next = {
-        ...active,
+      const spot = {
+        columns: o.columns,
         target,
-        problem: dropProblem({
-          columns: o.columns,
-          ranges: o.ranges,
-          target,
-          duration: active.duration,
-          movingId: active.id,
-          nowMinute: o.nowMinute,
-          timing: active.timing,
-        }),
+        duration: active.duration,
+        movingId: active.id,
+        timing: active.timing,
       };
+      const problem = dropProblem({ ...spot, ranges: o.ranges, nowMinute: o.nowMinute });
+      const exchange = problem === "occupied" ? exchangeFor(spot) : null;
+      next = { ...active, target, problem: exchange ? null : problem, exchange };
     }
     if (
       next.target?.staffId === active.target?.staffId &&
       next.target?.startMinute === active.target?.startMinute &&
-      next.problem === active.problem
+      next.problem === active.problem &&
+      next.exchange?.withIds.join() === active.exchange?.withIds.join()
     ) {
       return;
     }
@@ -153,6 +160,7 @@ function createController(
       origin: p.origin,
       target: p.origin,
       problem: null,
+      exchange: null,
     };
     setDrag(active);
     document.body.style.userSelect = "none";
@@ -203,6 +211,7 @@ function createController(
           id: state.id,
           staffId: state.target.staffId,
           startMinute: state.target.startMinute,
+          exchange: state.exchange,
         });
       }
     }

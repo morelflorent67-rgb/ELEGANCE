@@ -115,7 +115,7 @@ export function ServicesChange({
       <div
         role="alertdialog"
         aria-label="Êtes-vous sûr ?"
-        className="flex flex-col gap-4 border border-amber-300/70 p-4.5"
+        className="flex flex-col gap-4 border border-warn/50 p-4.5"
       >
         <span className="text-[16px]">Êtes-vous sûr ?</span>
         <ul className="flex flex-col gap-2 text-[14px] leading-normal text-ivory-soft">
@@ -169,7 +169,7 @@ export function ServicesChange({
       {preview && preview.warnings.length > 0 ? (
         <ul
           role="note"
-          className="flex flex-col gap-1.5 text-[13px] leading-normal text-amber-300/90"
+          className="flex flex-col gap-1.5 text-[13px] leading-normal text-warn"
         >
           {preview.warnings.map((w) => (
             <li key={w.kind}>{warningText(w, preview.endTime)}</li>

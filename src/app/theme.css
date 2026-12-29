@@ -27,6 +27,18 @@
   --color-led: #ffffff; /* lignes de lumière, jamais en aplat ni en texte */
   --color-brick: #d9745f; /* erreur, annulation, lapin */
   --color-sage: #9bb58c; /* validation discrète */
+  --color-warn: #e6c27a; /* avertissement de la tablette : pause, correction, doublon */
+  /* Blocs du planning de la tablette, selon l'origine du RDV (D-68) ; le mode clair les redéfinit (R-112) */
+  --color-online: #b8935a;
+  --color-online-line: #b8935a;
+  --color-online-past: rgb(184 147 90 / 0.35);
+  --color-online-past-line: rgb(184 147 90 / 0.35);
+  --color-salon: #efe9dd;
+  --color-salon-line: #efe9dd;
+  --color-salon-past: rgb(239 233 221 / 0.25);
+  --color-salon-past-line: rgb(239 233 221 / 0.25);
+  --color-on-source: #0b0a09;
+  --color-on-source-muted: rgb(11 10 9 / 0.75);
   --color-line-subtle: rgb(239 233 221 / 0.12);
   --color-line: rgb(239 233 221 / 0.16);
   --color-line-strong: rgb(239 233 221 / 0.28);
@@ -205,6 +217,9 @@
     background: var(--color-ink);
     color: var(--color-ivory);
     color-scheme: dark;
+    --tone: 239 233 221; /* filets et hachures du planning */
+    --ground: 11 10 9;
+    --led-glow: 0 0 8px 1px rgb(255 255 255 / 0.5);
   }
   body {
     font-family: var(--font-sans);

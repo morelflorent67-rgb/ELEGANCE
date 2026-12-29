@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { logoutStaffAction, unseenActivityCountAction } from "../../actions";
 import { TabletLogo } from "@/components/ui";
+import { ThemeToggle } from "./theme-toggle";
 
 const icon = (children: ReactNode) => (
   <svg
@@ -193,6 +194,7 @@ export function TeamNav({ toHandle = 0, unseen = 0 }: { toHandle?: number; unsee
         );
       })}
       <div className="ml-auto flex items-center gap-3 md:ml-0 md:mt-auto md:flex-col md:gap-4">
+        <ThemeToggle />
         <form action={logoutStaffAction}>
           <button
             type="submit"

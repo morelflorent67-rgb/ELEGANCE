@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MoveTiming } from "./correction";
-import { dropProblem, sameSpot, snapMinute, touchesBreak, type DragColumn } from "./drag-move";
+import { dropProblem, exchangeFor, sameSpot, snapMinute, touchesBreak, type DragColumn } from "./drag-move";
 
 // R-95 : glisser-déposer d'un RDV. Ces fonctions annoncent l'endroit où le bloc tombe et s'il est libre ; le serveur
 // décide (les refus du serveur sont testés avec `salonRescheduleAppointment`).
@@ -129,5 +129,60 @@ describe("sameSpot", () => {
     expect(sameSpot({ staffId: "a", startMinute: 600 }, { staffId: "a", startMinute: 600 })).toBe(true);
     expect(sameSpot({ staffId: "a", startMinute: 600 }, { staffId: "b", startMinute: 600 })).toBe(false);
     expect(sameSpot({ staffId: "a", startMinute: 600 }, { staffId: "a", startMinute: 630 })).toBe(false);
+  });
+});
+
+describe("exchangeFor : échanger des RDV commencés (R-111)", () => {
+  const appt = (id: string, startMinute: number, minutes = 30, started = true) => ({
+    id,
+    startMinute,
+    endMinute: startMinute + minutes,
+    started,
+  });
+  const col = (staffId: string, ...appointments: ReturnType<typeof appt>[]): DragColumn => ({
+    staffId,
+    appointments,
+    absences: [],
+  });
+  const swap = (
+    cols: DragColumn[],
+    startMinute: number,
+    over: { staffId?: string; duration?: number; timing?: MoveTiming } = {},
+  ) =>
+    exchangeFor({
+      columns: cols,
+      target: { staffId: over.staffId ?? "enes", startMinute },
+      duration: over.duration ?? 30,
+      movingId: "a",
+      timing: over.timing ?? "over",
+    });
+
+  it("à la même heure, seuls les coiffeurs changent", () => {
+    const cols = [col("orhan", appt("a", 600)), col("enes", appt("b", 600))];
+    expect(swap(cols, 600)).toEqual({ mode: "staff", withIds: ["b"] });
+  });
+  it("un RDV long échange avec plusieurs RDV courts à la même heure", () => {
+    const cols = [col("orhan", appt("a", 600, 60)), col("enes", appt("b", 600), appt("c", 630))];
+    expect(swap(cols, 600, { duration: 60 })).toEqual({ mode: "staff", withIds: ["b", "c"] });
+  });
+  it("à une autre heure, les deux RDV échangent leur place", () => {
+    const cols = [col("orhan", appt("a", 600)), col("enes", appt("b", 660))];
+    expect(swap(cols, 660)).toEqual({ mode: "place", withIds: ["b"] });
+  });
+  it("jamais avec un RDV pas commencé, ni depuis un RDV à venir", () => {
+    const cols = [col("orhan", appt("a", 600)), col("enes", appt("b", 600, 30, false))];
+    expect(swap(cols, 600)).toBeNull();
+    expect(
+      swap([col("orhan", appt("a", 600)), col("enes", appt("b", 600))], 600, { timing: "upcoming" }),
+    ).toBeNull();
+  });
+  it("jamais si le résultat chevauche un autre RDV ou une absence", () => {
+    const busy = [col("orhan", appt("a", 600), appt("d", 630)), col("enes", appt("b", 600, 60))];
+    expect(swap(busy, 600)).toBeNull();
+    const away = [
+      { ...col("orhan", appt("a", 600)), absences: [{ startMinute: 615, endMinute: 700 }] },
+      col("enes", appt("b", 600)),
+    ];
+    expect(swap(away, 600)).toBeNull();
   });
 });

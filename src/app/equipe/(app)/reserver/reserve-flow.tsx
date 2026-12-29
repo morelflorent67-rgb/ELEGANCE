@@ -49,7 +49,7 @@ const NoAccountChip = () => (
 );
 
 const NoEmailChip = () => (
-  <span className="border border-dashed border-amber-400/50 px-1.5 py-px text-[10px] uppercase tracking-[0.14em] text-amber-300/80">
+  <span className="border border-dashed border-warn/50 px-1.5 py-px text-[10px] uppercase tracking-[0.14em] text-warn">
     Pas d’email
   </span>
 );
@@ -373,7 +373,7 @@ export function ReserveFlow({
                         height="16"
                         viewBox="0 0 24 24"
                         fill="none"
-                        stroke="#b8935a"
+                        stroke="var(--color-gold)"
                         strokeWidth="1.5"
                         aria-hidden="true"
                       >
@@ -544,7 +544,7 @@ export function ReserveFlow({
                   height="20"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#9bb58c"
+                  stroke="var(--color-sage)"
                   strokeWidth="1.8"
                   aria-hidden="true"
                 >

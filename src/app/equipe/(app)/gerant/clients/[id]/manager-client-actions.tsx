@@ -153,7 +153,7 @@ export function ManagerClientActions({
                     {other.hasAccount ? " · avec compte" : " · sans compte"}
                   </span>
                   {probableIds.includes(other.id) ? (
-                    <span className="text-amber-300/90"> · doublon probable</span>
+                    <span className="text-warn"> · doublon probable</span>
                   ) : null}
                 </span>
                 <button

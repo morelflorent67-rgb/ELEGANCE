@@ -27,6 +27,7 @@ import {
   adjustAppointmentAmount,
   changeAppointmentServices,
   createAppointment,
+  exchangeAppointments,
   previewServiceChange,
   type ServiceChangeWarning,
   extendSeries,
@@ -546,6 +547,23 @@ export async function moveAppointmentByDragAction(
     staffId: parsed.data.staffId,
     startsAt,
     authorId: parsed.data.authorId,
+  });
+}
+
+/** Échange de RDV déjà commencés entre deux coiffeurs (R-111) : aucun message ne part aux clients. */
+export async function exchangeAppointmentsAction(input: unknown): Promise<TeamResult> {
+  const parsed = z
+    .object({
+      appointmentId: uuid,
+      withIds: z.array(uuid).min(1).max(10),
+      toStaffId: uuid,
+      mode: z.enum(["staff", "place"]),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  return asStaff(async () => {
+    await exchangeAppointments(db(), parsed.data);
+    return { ok: true };
   });
 }
 

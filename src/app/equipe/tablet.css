@@ -1,0 +1,45 @@
+/*
+ * Mode clair de la tablette (R-112). Les jetons gardent leur nom de rôle : « ink » est le fond, « ivory » le texte et
+ * les boutons pleins ; seules leurs valeurs changent. `:has(.font-tablet)` : le site client n'est jamais touché.
+ */
+html[data-tablet-theme="light"]:has(.font-tablet) {
+  color-scheme: light;
+
+  --color-ink: #f5f3ec;
+  --color-charcoal: #fffefa;
+  --color-graphite: #ece9df;
+  --color-graphite-light: #e6e3d8;
+  --color-disabled: #dcd9ce;
+  --color-ivory: #14251d;
+  --color-ivory-soft: #3a4a42;
+  --color-stone: #57635c;
+  --color-stone-dark: #66716a;
+  --color-gold: #85601f;
+  --color-gold-shine: #b8935a;
+  --color-led: #14251d;
+  --color-brick: #a63c28;
+  --color-sage: #3d6b3f;
+  --color-warn: #7d5200;
+  --color-line-subtle: rgb(20 37 29 / 0.13);
+  --color-line: rgb(20 37 29 / 0.18);
+  --color-line-strong: rgb(20 37 29 / 0.34);
+  --color-line-hover: rgb(20 37 29 / 0.55);
+  --color-scrim: rgb(20 37 29 / 0.45);
+  --color-bar: rgb(245 243 236 / 0.94);
+
+  /* Blocs du planning : des teintes claires et un texte foncé, l'or en ligne et le vert au salon (D-68). */
+  --color-online: #ecd39c;
+  --color-online-line: #a97f38;
+  --color-online-past: #f5ead0;
+  --color-online-past-line: #d3b981;
+  --color-salon: #c5d8cc;
+  --color-salon-line: #5f8a73;
+  --color-salon-past: #e3ece6;
+  --color-salon-past-line: #a9c2b3;
+  --color-on-source: #14251d;
+  --color-on-source-muted: #35463d;
+
+  --tone: 20 37 29;
+  --ground: 245 243 236;
+  --led-glow: none;
+}

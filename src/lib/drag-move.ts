@@ -5,7 +5,8 @@ import type { MoveTiming } from "./correction";
 
 export interface DragColumn {
   staffId: string;
-  appointments: { id: string; startMinute: number; endMinute: number }[];
+  /** `started` : déjà commencé et encore corrigeable, il peut être échangé (R-111). */
+  appointments: { id: string; startMinute: number; endMinute: number; started?: boolean }[];
   absences: { startMinute: number; endMinute: number }[];
 }
 
@@ -63,6 +64,75 @@ export function dropProblem(input: {
     return "occupied";
   }
   return null;
+}
+
+/** Échange de RDV commencés (R-111) : « staff », chacun garde son heure ; « place », coiffeur et heure s'échangent. */
+export interface Exchange {
+  mode: "staff" | "place";
+  withIds: string[];
+}
+
+/**
+ * L'échange proposé quand un RDV commencé tombe sur un endroit pris, ou null. Lâché à sa propre heure chez un autre
+ * coiffeur, il échange de coiffeur avec les RDV d'en face ; ailleurs, il échange sa place avec le seul RDV touché.
+ * Refusé si un RDV n'est pas commencé, ou si le résultat chevauche un autre RDV ou une absence.
+ */
+export function exchangeFor(input: {
+  columns: DragColumn[];
+  target: { staffId: string; startMinute: number };
+  duration: number;
+  movingId: string;
+  timing: MoveTiming;
+}): Exchange | null {
+  const { columns, target, duration, movingId, timing } = input;
+  if (timing === "upcoming") return null;
+  const origin = columns.find((c) => c.appointments.some((a) => a.id === movingId));
+  const moving = origin?.appointments.find((a) => a.id === movingId);
+  const facing = columns.find((c) => c.staffId === target.staffId);
+  if (!origin || !moving || !facing) return null;
+  const others = facing.appointments.filter(
+    (a) =>
+      a.id !== movingId &&
+      overlaps(target.startMinute, target.startMinute + duration, a.startMinute, a.endMinute),
+  );
+  if (others.length === 0 || others.some((a) => !a.started)) return null;
+
+  const sameStaff = facing.staffId === origin.staffId;
+  const keepsTime =
+    !sameStaff &&
+    (target.startMinute === moving.startMinute ||
+      (others.length === 1 && others[0].startMinute === moving.startMinute));
+  if (!keepsTime && others.length > 1) return null;
+
+  const place = (staffId: string, start: number, length: number) => ({
+    staffId,
+    start,
+    end: start + length,
+  });
+  const placed = keepsTime
+    ? [
+        place(facing.staffId, moving.startMinute, duration),
+        ...others.map((a) => place(origin.staffId, a.startMinute, a.endMinute - a.startMinute)),
+      ]
+    : [
+        place(facing.staffId, others[0].startMinute, duration),
+        place(origin.staffId, moving.startMinute, others[0].endMinute - others[0].startMinute),
+      ];
+  const moved = new Set([movingId, ...others.map((a) => a.id)]);
+  const clash = placed.some((p, i) => {
+    const column = columns.find((c) => c.staffId === p.staffId)!;
+    return (
+      column.absences.some((a) => overlaps(p.start, p.end, a.startMinute, a.endMinute)) ||
+      column.appointments.some(
+        (a) => !moved.has(a.id) && overlaps(p.start, p.end, a.startMinute, a.endMinute),
+      ) ||
+      placed.some(
+        (q, j) => j > i && q.staffId === p.staffId && overlaps(p.start, p.end, q.start, q.end),
+      )
+    );
+  });
+  if (clash) return null;
+  return { mode: keepsTime ? "staff" : "place", withIds: others.map((a) => a.id) };
 }
 
 /** Vrai si l'endroit touche la pause (R-105) : le plan l'annonce « Pause », le serveur l'accepte pour le salon. */

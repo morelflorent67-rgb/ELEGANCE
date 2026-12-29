@@ -10,7 +10,14 @@ import type { CatalogService } from "@/modules/catalog";
 import { MoveConfirm, type PendingMove } from "./move-confirm";
 import { QuickAddPanel, type QuickDraft } from "./quick-add-panel";
 import { useAppointmentDrag } from "./use-appointment-drag";
-import { DROP_PROBLEM_LABEL, touchesBreak } from "@/lib/drag-move";
+import {
+  DROP_PROBLEM_LABEL,
+  dropProblem,
+  exchangeFor,
+  touchesBreak,
+  type DragColumn,
+  type Exchange,
+} from "@/lib/drag-move";
 
 // Le planning du jour (R-72) : une colonne par coiffeur, 96 px par heure. Tout est calculé côté serveur ; ici on
 // place les blocs et on ouvre la fiche. L'écran se met à jour seul toutes les 30 secondes (D-54).
@@ -35,7 +42,7 @@ function HexBadge({ initial }: { initial: string }) {
   return (
     <span className="relative flex h-[22px] w-6 items-center justify-center" aria-hidden="true">
       <svg width="24" height="22" viewBox="0 0 24 22" fill="none" className="absolute left-0 top-0">
-        <path d="M6.5 0.5H17.5L23.5 11L17.5 21.5H6.5L0.5 11Z" stroke="#ffffff" strokeWidth="1" />
+        <path d="M6.5 0.5H17.5L23.5 11L17.5 21.5H6.5L0.5 11Z" stroke="var(--color-led)" strokeWidth="1" />
       </svg>
       <span className="relative text-[10px]">{initial}</span>
     </span>
@@ -55,12 +62,12 @@ const blockTag = (appt: PlanningAppointment) => STATUS_TAG[appt.status] ?? null;
 // D-68 : chaque RDV est rempli de la couleur de son origine, or en ligne, ivoire au salon (légende dans l'en-tête).
 // Passé et honoré, il garde sa couleur en plus sombre ; un lapin redevient sombre, contour brique et nom barré.
 const SOURCE_FILL: Record<PlanningAppointment["source"], string> = {
-  online: "border-gold bg-gold text-ink",
-  salon: "border-ivory bg-ivory text-ink",
+  online: "border-online-line bg-online text-on-source",
+  salon: "border-salon-line bg-salon text-on-source",
 };
 const SOURCE_FILL_HONORED: Record<PlanningAppointment["source"], string> = {
-  online: "border-gold/35 bg-gold/35 text-ivory",
-  salon: "border-ivory/25 bg-ivory/25 text-ivory",
+  online: "border-online-past-line bg-online-past text-ivory",
+  salon: "border-salon-past-line bg-salon-past text-ivory",
 };
 
 function blockTone(appt: PlanningAppointment): { block: string; muted: string } {
@@ -70,7 +77,7 @@ function blockTone(appt: PlanningAppointment): { block: string; muted: string } 
   if (appt.status === "honored") {
     return { block: SOURCE_FILL_HONORED[appt.source], muted: "text-ivory-soft" };
   }
-  return { block: SOURCE_FILL[appt.source], muted: "text-ink/75" };
+  return { block: SOURCE_FILL[appt.source], muted: "text-on-source-muted" };
 }
 const SOURCE_WORD: Record<PlanningAppointment["source"], string> = {
   online: "Pris en ligne",
@@ -182,16 +189,104 @@ export function PlanningBoard({
   }, [day, all]);
 
   // Glisser-déposer (D-110, R-95) : les colonnes telles que le planning les montre, pour annoncer où le RDV tomberait.
-  const { drag, columnRef, blockProps, consumeClick } = useAppointmentDrag({
-    columns: day.columns.map((c) => ({
-      staffId: c.staff.id,
-      appointments: c.appointments.map((a) => ({
-        id: a.id,
-        startMinute: a.startMinute,
-        endMinute: a.endMinute,
-      })),
-      absences: c.absences,
+  const dragColumns: DragColumn[] = day.columns.map((c) => ({
+    staffId: c.staff.id,
+    appointments: c.appointments.map((a) => ({
+      id: a.id,
+      startMinute: a.startMinute,
+      endMinute: a.endMinute,
+      // R-111 : un RDV commencé s'échange ; un lapin peut être celui d'en face.
+      started:
+        a.status === "no_show" || (a.moveTiming !== null && a.moveTiming !== "upcoming"),
     })),
+    absences: c.absences,
+  }));
+
+  /** Ouvre la confirmation d'un déplacement ou d'un échange : rien ne bouge avant elle. */
+  const askMove = (
+    id: string,
+    staffId: string,
+    startMinute: number,
+    exchange: Exchange | null,
+  ) => {
+    const appt = all.find((a) => a.id === id);
+    const target = day.columns.find((c) => c.staff.id === staffId);
+    if (!appt || !target) return;
+    const others = exchange ? all.filter((a) => exchange.withIds.includes(a.id)) : [];
+    const keepsTime = exchange?.mode === "staff";
+    const line = (a: PlanningAppointment, toName: string, toMinute: number) => ({
+      id: a.id,
+      name: a.forName ?? a.customerName,
+      from: `${hhmm(a.startMinute)} avec ${a.staffFirstName}`,
+      to: `${hhmm(toMinute)} avec ${toName}`,
+    });
+    setMove({
+      appointmentId: appt.id,
+      customerFirstName: (appt.forName ?? appt.customerName).split(" ")[0],
+      hasEmail: appt.hasEmail,
+      fromStaffName: appt.staffFirstName,
+      fromTime: formatTime(appt.startsAt),
+      toStaffId: staffId,
+      toStaffName: target.staff.firstName,
+      toTime: hhmm(startMinute),
+      date: day.date,
+      startMinute,
+      inBreak: touchesBreak(day.ranges, startMinute, appt.endMinute - appt.startMinute),
+      // R-110 : un RDV commencé qu'on corrige, et une nouvelle heure déjà commencée (aucun email).
+      correction: appt.moveTiming !== null && appt.moveTiming !== "upcoming",
+      pastTime: day.date < today || (isToday && nowMinute !== null && startMinute <= nowMinute),
+      ...(exchange
+        ? {
+            exchange: {
+              ...exchange,
+              lines: [
+                line(
+                  appt,
+                  target.staff.firstName,
+                  keepsTime ? appt.startMinute : others[0].startMinute,
+                ),
+                ...others.map((o) =>
+                  line(o, appt.staffFirstName, keepsTime ? o.startMinute : appt.startMinute),
+                ),
+              ],
+            },
+          }
+        : {}),
+    });
+  };
+
+  // « Changer de coiffeur » (R-111) : ce que donnerait la même heure chez chacun des autres.
+  const staffOptions =
+    selected?.moveTiming && selected.moveTiming !== "upcoming"
+      ? dragColumns
+          .filter((c) => c.staffId !== selected.staffId)
+          .map((c) => {
+            const spot = {
+              columns: dragColumns,
+              target: { staffId: c.staffId, startMinute: selected.startMinute },
+              duration: selected.endMinute - selected.startMinute,
+              movingId: selected.id,
+              timing: selected.moveTiming!,
+            };
+            const problem = dropProblem({ ...spot, ranges: day.ranges, nowMinute: null });
+            const exchange = problem === "occupied" ? exchangeFor(spot) : null;
+            const facing = exchange ? all.filter((a) => exchange.withIds.includes(a.id)) : [];
+            return {
+              staffId: c.staffId,
+              firstName: day.columns.find((d) => d.staff.id === c.staffId)!.staff.firstName,
+              detail: exchange
+                ? `Échange avec ${facing.map((a) => shortName(a.forName ?? a.customerName)).join(", ")}`
+                : problem
+                  ? DROP_PROBLEM_LABEL[problem]
+                  : `Libre à ${hhmm(selected.startMinute)}`,
+              disabled: problem !== null && !exchange,
+              choose: () => askMove(selected.id, c.staffId, selected.startMinute, exchange),
+            };
+          })
+      : [];
+
+  const { drag, columnRef, blockProps, consumeClick } = useAppointmentDrag({
+    columns: dragColumns,
     ranges: day.ranges,
     gridStart,
     gridEnd,
@@ -200,27 +295,8 @@ export function PlanningBoard({
     pxPerMinute: PX_PER_MINUTE,
     topOffset: 8,
     scrollRef,
-    onDrop: ({ id, staffId, startMinute }) => {
-      const appt = all.find((a) => a.id === id);
-      const target = day.columns.find((c) => c.staff.id === staffId);
-      if (!appt || !target) return;
-      setMove({
-        appointmentId: appt.id,
-        customerFirstName: (appt.forName ?? appt.customerName).split(" ")[0],
-        hasEmail: appt.hasEmail,
-        fromStaffName: appt.staffFirstName,
-        fromTime: formatTime(appt.startsAt),
-        toStaffId: staffId,
-        toStaffName: target.staff.firstName,
-        toTime: hhmm(startMinute),
-        date: day.date,
-        startMinute,
-        inBreak: touchesBreak(day.ranges, startMinute, appt.endMinute - appt.startMinute),
-        // R-110 : un RDV commencé qu'on corrige, et une nouvelle heure déjà commencée (aucun email).
-        correction: appt.moveTiming !== null && appt.moveTiming !== "upcoming",
-        pastTime: day.date < today || (isToday && nowMinute !== null && startMinute <= nowMinute),
-      });
-    },
+    onDrop: ({ id, staffId, startMinute, exchange }) =>
+      askMove(id, staffId, startMinute, exchange),
   });
   useEffect(() => {
     dragBusy.current = drag !== null || move !== null || draft !== null;
@@ -328,11 +404,11 @@ export function PlanningBoard({
           <span className="ml-auto flex items-center gap-4 text-[13px] text-stone">
             <span className="flex items-center gap-3 text-[12px]" aria-hidden="true">
               <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 bg-gold" />
+                <span className="h-3.5 w-3.5 border border-online-line bg-online" />
                 En ligne
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 bg-ivory" />
+                <span className="h-3.5 w-3.5 border border-salon-line bg-salon" />
                 Salon
               </span>
             </span>
@@ -419,7 +495,7 @@ export function PlanningBoard({
                   className="relative cursor-cell border-l border-line-subtle"
                   style={{
                     backgroundImage:
-                      "repeating-linear-gradient(180deg, transparent 0, transparent 47px, rgba(239,233,221,0.06) 47px, rgba(239,233,221,0.06) 48px)",
+                      "repeating-linear-gradient(180deg, transparent 0, transparent 47px, rgb(var(--tone) / 0.06) 47px, rgb(var(--tone) / 0.06) 48px)",
                     backgroundPosition: "0 8px",
                   }}
                 >
@@ -431,7 +507,7 @@ export function PlanningBoard({
                         top: top(a.startMinute) + 8,
                         height: (a.endMinute - a.startMinute) * PX_PER_MINUTE,
                         backgroundImage:
-                          "repeating-linear-gradient(135deg, rgba(239,233,221,0.07) 0, rgba(239,233,221,0.07) 1px, transparent 1px, transparent 9px)",
+                          "repeating-linear-gradient(135deg, rgb(var(--tone) / 0.07) 0, rgb(var(--tone) / 0.07) 1px, transparent 1px, transparent 9px)",
                       }}
                     >
                       <span className="text-[11px] uppercase tracking-[0.2em] text-ivory-soft">
@@ -549,6 +625,7 @@ export function PlanningBoard({
                     <div
                       data-drop-ghost
                       data-problem={drag.problem ?? undefined}
+                      data-exchange={drag.exchange ? "true" : undefined}
                       data-pause={
                         !drag.problem &&
                         touchesBreak(day.ranges, drag.target.startMinute, drag.duration)
@@ -570,7 +647,9 @@ export function PlanningBoard({
                         {hhmm(drag.target.startMinute)} –{" "}
                         {hhmm(drag.target.startMinute + drag.duration)}
                       </span>
-                      {drag.problem ? (
+                      {drag.exchange ? (
+                        <span>Échanger</span>
+                      ) : drag.problem ? (
                         <span>{DROP_PROBLEM_LABEL[drag.problem]}</span>
                       ) : touchesBreak(day.ranges, drag.target.startMinute, drag.duration) ? (
                         <span>Pause</span>
@@ -591,7 +670,7 @@ export function PlanningBoard({
                     top: top(p.from) + 8,
                     height: (p.to - p.from) * PX_PER_MINUTE,
                     backgroundImage:
-                      "repeating-linear-gradient(180deg, rgba(11,10,9,0.92) 0, rgba(11,10,9,0.92) 7px, rgba(239,233,221,0.08) 7px, rgba(239,233,221,0.08) 8px)",
+                      "repeating-linear-gradient(180deg, rgb(var(--ground) / 0.92) 0, rgb(var(--ground) / 0.92) 7px, rgb(var(--tone) / 0.08) 7px, rgb(var(--tone) / 0.08) 8px)",
                   }}
                 >
                   <span className="text-[11px] uppercase tracking-[0.32em] text-stone">
@@ -609,7 +688,7 @@ export function PlanningBoard({
                       left: 48,
                       right: 0,
                       top: top(nowMinute) + 8,
-                      boxShadow: "0 0 8px 1px rgba(255,255,255,0.5)",
+                      boxShadow: "var(--led-glow)",
                     }}
                   />
                   <div
@@ -660,6 +739,7 @@ export function PlanningBoard({
           isToday={isToday}
           appointment={selected}
           catalog={catalog}
+          staffOptions={staffOptions}
           toast={toast}
           onToast={setToast}
           onSelect={setSelectedId}

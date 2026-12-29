@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, lt, lte, ne } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, lt, lte, ne, notInArray } from "drizzle-orm";
 import { DateTime } from "luxon";
 import type { Database } from "@/db/types";
 import {
@@ -25,7 +25,7 @@ export async function loadSettings(db: Database): Promise<SalonSettingsRow> {
 /**
  * Charge ce qu'il faut pour calculer les créneaux sur la fenêtre [from, to] (instants) :
  * réglages, horaires, fermetures, RDV occupants et absences des coiffeurs demandés.
- * `excludeAppointmentId` : un RDV qu'on déplace ne doit pas bloquer son propre nouveau créneau.
+ * `excludeAppointmentId` : un RDV qu'on déplace ne doit pas bloquer son propre nouveau créneau (plusieurs : R-111).
  * Les places gardées pour la liste d'attente (D-100) sont chargées aussi ; `ignoreOfferId` : celle qu'on est en train
  * de prendre ne se bloque pas elle-même.
  */
@@ -35,7 +35,7 @@ export async function loadSnapshot(
     from: Date;
     to: Date;
     staffIds: string[];
-    excludeAppointmentId?: string;
+    excludeAppointmentId?: string | string[];
     now?: Date;
     ignoreOfferId?: string;
   },
@@ -68,7 +68,9 @@ export async function loadSnapshot(
               inArray(appointment.status, [...OCCUPYING_STATUSES]),
               lt(appointment.startsAt, to),
               gt(appointment.endsAt, from),
-              ...(excludeAppointmentId ? [ne(appointment.id, excludeAppointmentId)] : []),
+              ...(excludeAppointmentId
+                ? [notInArray(appointment.id, [excludeAppointmentId].flat())]
+                : []),
             ),
           ),
     staffIds.length === 0

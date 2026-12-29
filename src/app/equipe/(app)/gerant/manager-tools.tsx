@@ -86,7 +86,7 @@ export function CustomerFinder() {
                 <span className="flex items-center gap-2 text-[16px]">
                   {hit.name}
                   {hit.hasAccount || hit.hasEmail ? null : (
-                    <span className="border border-dashed border-amber-400/50 px-1.5 py-px text-[10px] uppercase tracking-[0.14em] text-amber-300/80">
+                    <span className="border border-dashed border-warn/50 px-1.5 py-px text-[10px] uppercase tracking-[0.14em] text-warn">
                       Pas d’email
                     </span>
                   )}

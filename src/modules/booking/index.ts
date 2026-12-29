@@ -37,6 +37,7 @@ export {
   type SalonCancelInput,
   type SalonRescheduleInput,
 } from "./salon-changes";
+export { exchangeAppointments, type ExchangeInput } from "./exchange";
 export {
   extendSeries,
   loadSeriesView,

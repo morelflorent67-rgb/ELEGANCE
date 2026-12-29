@@ -41,6 +41,7 @@ type Mode =
   | "noshow"
   | "undo"
   | "move"
+  | "staff"
   | "amount"
   | "amount-reset"
   | "repeat"
@@ -68,12 +69,23 @@ const firstName = (name: string) => name.split(" ")[0] ?? name;
 /** Fiche sans email (D-76) : personne n'est prévenu, l'équipe appelle. */
 const NO_EMAIL = "pas d’email sur la fiche : prévenez le client par téléphone.";
 
+export interface StaffOption {
+  staffId: string;
+  firstName: string;
+  /** « Libre à 10:00 », « Échange avec Karim B. », « Absent ». */
+  detail: string;
+  disabled: boolean;
+  /** Ouvre la confirmation. */
+  choose: () => void;
+}
+
 export function AppointmentPanel({
   day,
   today,
   isToday,
   appointment,
   catalog,
+  staffOptions,
   toast,
   onToast,
   onSelect,
@@ -87,6 +99,8 @@ export function AppointmentPanel({
   appointment: PlanningAppointment | null;
   /** La carte, pour « Changer la prestation » (R-106). */
   catalog: CatalogService[];
+  /** « Changer de coiffeur » d'un RDV commencé (R-111) : les autres coiffeurs, à la même heure. */
+  staffOptions: StaffOption[];
   toast: string | null;
   onToast: (message: string | null) => void;
   onSelect: (id: string | null) => void;
@@ -164,7 +178,7 @@ export function AppointmentPanel({
         centsToEuroInput(appointment.adjustedAmountCents ?? appointment.totalPriceCents),
       );
     }
-    if (next === "move" && appointment && choices.length === 0) {
+    if ((next === "move" || next === "staff") && appointment && choices.length === 0) {
       fetchSalonStaffChoices({ appointmentId: appointment.id }).then((result) => {
         if (result.ok) setChoices(result.choices);
         else setError(teamMessage(result.error));
@@ -272,7 +286,7 @@ export function AppointmentPanel({
             onClick={() => onSummaryCollapsedChange(false)}
             aria-expanded={false}
             aria-label="Afficher le résumé du jour"
-            className="pointer-events-auto flex h-16 w-9 items-center justify-center border border-r-0 border-line-strong bg-charcoal text-gold shadow-[0_0_18px_rgba(0,0,0,0.6)]"
+            className="pointer-events-auto flex h-16 w-9 items-center justify-center border border-r-0 border-line-strong bg-charcoal text-gold shadow-[0_0_18px_rgb(0_0_0_/_0.25)]"
           >
             <svg
               width="18"
@@ -554,6 +568,11 @@ export function AppointmentPanel({
                 </button>
               </div>
             ) : null}
+            {correcting ? (
+              <button type="button" onClick={() => open("staff")} className={ghostButton}>
+                Changer de coiffeur
+              </button>
+            ) : null}
             {canChangeServices ? (
               <button type="button" onClick={() => open("services")} className={ghostButton}>
                 Changer la prestation
@@ -626,6 +645,45 @@ export function AppointmentPanel({
                 {started ? "Ce rendez-vous est terminé." : "Ce rendez-vous est annulé."}
               </p>
             ) : null}
+          </div>
+        ) : mode === "staff" ? (
+          <div className="mt-6 flex flex-col gap-4 border border-ivory p-4.5 animate-panel-in lg:mt-auto">
+            <span className="text-[16px]">Qui a fait ce rendez-vous ?</span>
+            <p className="text-[13px] leading-normal text-stone">
+              L’heure ne change pas et le client ne reçoit rien.
+            </p>
+            <div role="group" aria-label="Coiffeur" className="flex flex-col gap-2">
+              {staffOptions.map((option) => {
+                const qualified = choices.some((c) => c.id === option.staffId);
+                return (
+                  <button
+                    key={option.staffId}
+                    type="button"
+                    disabled={option.disabled || !qualified}
+                    onClick={() => {
+                      close();
+                      option.choose();
+                    }}
+                    className="flex min-h-14 flex-col justify-center gap-0.5 border border-line-strong px-4 text-left transition-colors duration-200 hover:bg-graphite-light disabled:border-line-subtle disabled:text-stone-dark"
+                  >
+                    <span className="text-[15px]">{option.firstName}</span>{" "}
+                    <span className="text-[12px] text-stone">
+                      {qualified || choices.length === 0
+                        ? option.detail
+                        : "Ne réalise pas cette prestation"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {error ? (
+              <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
+                {error}
+              </p>
+            ) : null}
+            <button type="button" onClick={close} className={ghostButton}>
+              Retour
+            </button>
           </div>
         ) : mode === "services" ? (
           <div className="mt-6">
@@ -764,7 +822,7 @@ export function AppointmentPanel({
                 {correcting ? (
                   <p
                     role="note"
-                    className="border border-amber-400/50 p-3 text-[13px] leading-normal text-amber-200"
+                    className="border border-warn/50 p-3 text-[13px] leading-normal text-warn"
                   >
                     Ce rendez-vous est déjà commencé ou passé : vous corrigez son heure. Vers une
                     heure déjà passée, le client ne reçoit aucun email.
@@ -851,7 +909,7 @@ function Toast({ message, onClose }: { message: string | null; onClose: () => vo
         height="18"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#9bb58c"
+        stroke="var(--color-sage)"
         strokeWidth="1.8"
         className="mt-0.5 shrink-0"
         aria-hidden="true"

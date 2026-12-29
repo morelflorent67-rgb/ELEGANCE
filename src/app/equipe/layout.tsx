@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Sora } from "next/font/google";
 import type { ReactNode } from "react";
+import { applyTabletThemeScript } from "@/lib/tablet-theme";
 import { TABLET_MANIFEST_PATH } from "@/lib/web-app";
+import "./tablet.css";
 
 // La tablette du salon n'est jamais indexée, quel que soit ALLOW_INDEXING (R-72).
 export const metadata: Metadata = {
@@ -21,5 +23,10 @@ const sora = Sora({
 });
 
 export default function TeamRootLayout({ children }: { children: ReactNode }) {
-  return <div className={`${sora.variable} font-tablet min-h-dvh`}>{children}</div>;
+  return (
+    <div className={`${sora.variable} font-tablet min-h-dvh`}>
+      <script dangerouslySetInnerHTML={{ __html: applyTabletThemeScript }} />
+      {children}
+    </div>
+  );
 }

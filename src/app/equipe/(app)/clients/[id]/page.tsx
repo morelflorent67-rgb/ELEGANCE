@@ -183,7 +183,7 @@ async function ClientFile({ params }: { params: PageProps<"/equipe/clients/[id]"
           <p
             role="note"
             data-duplicate-banner
-            className="border border-dashed border-amber-400/50 p-3 text-[14px] leading-normal text-amber-300/90"
+            className="border border-dashed border-warn/50 p-3 text-[14px] leading-normal text-warn"
           >
             Doublon probable : même numéro que{" "}
             {file.duplicates.map((other, i) => (

@@ -35,7 +35,7 @@ export function Sheet({
         // Un clic sur le voile (et non sur le contenu) ferme la feuille.
         if (event.target === ref.current) onClose();
       }}
-      className="m-0 mt-auto w-full max-w-none border-t border-line bg-charcoal p-0 text-ivory backdrop:bg-ink/80 open:animate-sheet-up md:m-auto md:max-w-[520px] md:border"
+      className="m-0 mt-auto w-full max-w-none border-t border-line bg-charcoal p-0 text-ivory backdrop:bg-scrim open:animate-sheet-up md:m-auto md:max-w-[520px] md:border"
     >
       {open ? (
         <div className="flex flex-col gap-5 px-6 pb-7 pt-3">

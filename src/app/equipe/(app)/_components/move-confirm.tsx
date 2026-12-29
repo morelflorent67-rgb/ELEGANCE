@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { teamMessage } from "../../_lib/messages";
-import { moveAppointmentByDragAction } from "../../actions";
+import type { Exchange } from "@/lib/drag-move";
+import { exchangeAppointmentsAction, moveAppointmentByDragAction } from "../../actions";
 
 export interface PendingMove {
   appointmentId: string;
@@ -22,6 +23,10 @@ export interface PendingMove {
   correction?: boolean;
   /** R-110 : la nouvelle heure est déjà commencée : aucun email ne part. */
   pastTime?: boolean;
+  /** R-111 : l'endroit est pris par des RDV commencés, on les échange. `lines` : où chacun arrive. */
+  exchange?: Exchange & {
+    lines: { id: string; name: string; from: string; to: string }[];
+  };
 }
 
 /**
@@ -44,6 +49,18 @@ export function MoveConfirm({
   const confirm = () => {
     startTransition(async () => {
       setError(null);
+      if (move.exchange) {
+        const exchanged = await exchangeAppointmentsAction({
+          appointmentId: move.appointmentId,
+          withIds: move.exchange.withIds,
+          toStaffId: move.toStaffId,
+          mode: move.exchange.mode,
+        });
+        if (!exchanged.ok) return setError(teamMessage(exchanged.error));
+        return onDone(
+          `Rendez-vous échangés entre ${move.fromStaffName} et ${move.toStaffName} · aucun message aux clients.`,
+        );
+      }
       const result = await moveAppointmentByDragAction({
         appointmentId: move.appointmentId,
         staffId: move.toStaffId,
@@ -54,10 +71,10 @@ export function MoveConfirm({
       const email = result.pastTime
         ? "heure déjà passée : aucun email au client."
         : result.held
-        ? "l’email attend la confirmation du gérant."
-        : move.hasEmail
-          ? "le client reçoit un email."
-          : "pas d’email sur la fiche : prévenez le client par téléphone.";
+          ? "l’email attend la confirmation du gérant."
+          : move.hasEmail
+            ? "le client reçoit un email."
+            : "pas d’email sur la fiche : prévenez le client par téléphone.";
       onDone(
         `Rendez-vous de ${move.customerFirstName} déplacé à ${move.toTime}${sameStaff ? "" : ` avec ${move.toStaffName}`} · ${email}`,
       );
@@ -65,7 +82,7 @@ export function MoveConfirm({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/70 lg:items-center">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-scrim lg:items-center">
       <section
         role="dialog"
         aria-modal="true"
@@ -73,34 +90,57 @@ export function MoveConfirm({
         className="flex max-h-[88dvh] w-full max-w-[480px] flex-col gap-4 overflow-y-auto border border-line-strong bg-charcoal p-6 animate-panel-in"
       >
         <h2 className="text-[18px] font-light leading-snug">
-          {move.correction ? "Corriger" : "Déplacer"} le rendez-vous de {move.customerFirstName} ?
+          {move.exchange
+            ? "Échanger ces rendez-vous ?"
+            : `${move.correction ? "Corriger" : "Déplacer"} le rendez-vous de ${move.customerFirstName} ?`}
         </h2>
-        {move.correction ? (
-          <p role="note" className="border border-amber-400/50 p-3 text-[13px] leading-normal text-amber-200">
+        {move.exchange ? (
+          <ul className="flex flex-col divide-y divide-line border-y border-line">
+            {move.exchange.lines.map((line) => (
+              <li key={line.id} className="flex flex-col gap-1 py-3">
+                <span className="text-[16px]">{line.name}</span>
+                <span className="text-[14px] text-stone">
+                  {line.from} <span aria-hidden="true">→</span>
+                  <span className="sr-only"> devient </span>{" "}
+                  <span className="text-ivory">{line.to}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {move.correction && !move.exchange ? (
+          <p
+            role="note"
+            className="border border-warn/50 p-3 text-[13px] leading-normal text-warn"
+          >
             Ce rendez-vous est déjà commencé ou passé : vous corrigez son heure.
           </p>
         ) : null}
-        <p className="text-[15px] leading-normal text-ivory-soft">
-          De {move.fromTime} avec {move.fromStaffName}
-          <br />à <span className="text-ivory">{move.toTime}</span>
-          {sameStaff ? (
-            ""
-          ) : (
-            <>
-              {" "}
-              avec <span className="text-ivory">{move.toStaffName}</span>
-            </>
-          )}
-        </p>
-        {move.inBreak ? (
-          <p role="note" className="text-[13px] text-amber-300/90">
+        {move.exchange ? null : (
+          <p className="text-[15px] leading-normal text-ivory-soft">
+            De {move.fromTime} avec {move.fromStaffName}
+            <br />à <span className="text-ivory">{move.toTime}</span>
+            {sameStaff ? (
+              ""
+            ) : (
+              <>
+                {" "}
+                avec <span className="text-ivory">{move.toStaffName}</span>
+              </>
+            )}
+          </p>
+        )}
+        {move.inBreak && !move.exchange ? (
+          <p role="note" className="text-[13px] text-warn">
             Ce créneau est pendant la pause du salon.
           </p>
         ) : null}
         <p className="text-[13px] leading-normal text-stone">
-          {move.pastTime
-            ? "La nouvelle heure est déjà passée : le client ne reçoit aucun email."
-            : "Appelez d’abord le client. Un email lui confirme le nouveau créneau ; pour un rendez-vous à traiter, il attend la confirmation du gérant."}
+          {move.exchange
+            ? "Ces rendez-vous sont déjà commencés ou passés : aucun message ne part aux clients. Le Bilan suit."
+            : move.pastTime
+              ? "La nouvelle heure est déjà passée : le client ne reçoit aucun email."
+              : "Appelez d’abord le client. Un email lui confirme le nouveau créneau ; pour un rendez-vous à traiter, il attend la confirmation du gérant."}
         </p>
         {error ? (
           <p role="alert" className="border border-brick p-3 text-[13px] leading-normal">
@@ -122,7 +162,7 @@ export function MoveConfirm({
             onClick={confirm}
             className="h-[52px] bg-ivory text-[11px] font-medium uppercase tracking-[0.2em] text-ink disabled:bg-disabled disabled:text-stone-dark"
           >
-            {pending ? "…" : move.correction ? "Corriger" : "Déplacer"}
+            {pending ? "…" : move.exchange ? "Échanger" : move.correction ? "Corriger" : "Déplacer"}
           </button>
         </div>
       </section>
