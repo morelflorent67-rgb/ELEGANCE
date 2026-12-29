@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readable } from "./readable";
 import { renderModificationEmail, type ModificationData } from "./modification";
 
 const base: ModificationData = {
@@ -27,7 +28,7 @@ describe("email de modification (R-30)", () => {
       "Votre rendez-vous a été déplacé. Le précédent créneau est libéré.",
     );
     expect(email.html).toContain("Samedi 24 octobre · 10:00"); // avant
-    expect(email.html).toContain("Mardi 27 octobre 2026"); // maintenant
+    expect(readable(email.html)).toContain("14:30 Mardi 27 octobre 2026"); // maintenant
     expect(email.html).toContain("14:30");
     expect(email.html).toContain("Coupe &amp; taille de barbe · 30 min");
     expect(email.html).toContain("28 €");
@@ -45,7 +46,7 @@ describe("email de modification (R-30)", () => {
   it("donne la date limite si le nouveau créneau reste modifiable, sinon renvoie au salon (R-32)", () => {
     expect(renderModificationEmail(base).html).toContain("jusqu&#39;au dimanche 25 octobre, 14:30");
     const locked = renderModificationEmail({ ...base, changeableOnline: false });
-    expect(locked.html).toContain("appelez le salon : 03 88 97 74 68");
+    expect(readable(locked.html)).toContain("appelez le salon : 03 88 97 74 68");
     expect(locked.html).not.toContain("Modifiez-le en ligne");
   });
 
@@ -88,7 +89,7 @@ describe("email de modification décidée par le salon (R-33, R-63, D-52)", () =
     const email = renderModificationEmail(salon);
     expect(email.subject).toBe("Votre rendez-vous est déplacé au mardi 27 octobre");
     expect(email.html).toContain("Samedi 24 octobre · 10:00");
-    expect(email.html).toContain("Mardi 27 octobre 2026");
+    expect(readable(email.html)).toContain("14:30 Mardi 27 octobre 2026");
     expect(email.html).toContain("Gérer mon rendez-vous");
   });
 

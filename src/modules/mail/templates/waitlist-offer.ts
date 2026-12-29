@@ -2,10 +2,15 @@ import { capitalize, formatDay, formatPrice, formatTime } from "@/lib/format";
 import { SALON } from "@/lib/salon";
 import {
   COLORS,
-  DISPLAY_FONT,
   button,
+  details,
   escapeHtml,
   layout,
+  links,
+  note,
+  opening,
+  rows,
+  slot,
   type RenderedEmail,
 } from "../layout";
 
@@ -44,26 +49,19 @@ export function renderWaitlistOfferEmail(data: WaitlistOfferData): RenderedEmail
   const hold = holdHead + holdTail;
   const rules = `Modification ou annulation en ligne jusqu'à ${data.cutoffHours} h avant. Vous pouvez avoir ${data.maxUpcoming} rendez-vous à venir au maximum : si vous les avez atteints, annulez-en un avant de prendre cette place.`;
 
-  const bodyHtml = `
-<div style="font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:${COLORS.gold};">Liste d'attente</div>
-<h1 style="margin:14px 0 0;font-family:${DISPLAY_FONT};font-size:40px;line-height:1.1;font-weight:400;color:${COLORS.ivory};">Une place s'est libérée.</h1>
-<p style="margin:14px 0 0;font-size:16px;line-height:1.6;font-weight:300;color:${COLORS.ivorySoft};">${escapeHtml(lead)}</p>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.graphite}" style="margin-top:28px;background:${COLORS.graphite};border:1px solid ${COLORS.gold};"><tr>
-<td style="padding:22px 24px;font-family:inherit;">
-<div style="font-family:${DISPLAY_FONT};font-size:30px;line-height:1.15;color:${COLORS.ivory};">${escapeHtml(day)}</div>
-<div style="padding-top:6px;font-size:20px;color:${COLORS.ivory};">${escapeHtml(time)} – ${escapeHtml(formatTime(data.endsAt))}</div>
-<div style="padding-top:8px;font-size:15px;color:${COLORS.ivorySoft};">${escapeHtml(services)}</div>
-<div style="padding-top:4px;font-size:13px;color:${COLORS.stone};">avec ${escapeHtml(data.staffFirstName)} · ${escapeHtml(formatPrice(data.totalPriceCents))}</div>
-</td></tr></table>
-
-<p style="margin:22px 0 0;font-size:15px;line-height:1.6;color:${COLORS.ivorySoft};"><span style="color:${COLORS.ivory};">${escapeHtml(holdHead)}</span>${escapeHtml(holdTail)}</p>
-
-<div style="margin-top:24px;">${button("Prendre cette place", data.offerUrl, "primary")}</div>
-
-<p style="margin:26px 0 0;padding-top:18px;border-top:1px solid ${COLORS.line};font-size:14px;line-height:2;color:${COLORS.ivorySoft};"><a href="${escapeHtml(data.offerUrl)}" style="color:${COLORS.ivorySoft};">Pas cette fois, je reste sur la liste</a><br><a href="${escapeHtml(data.offerUrl)}" style="color:${COLORS.ivorySoft};">Quitter la liste d'attente</a></p>
-
-<p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:${COLORS.stone};">${escapeHtml(rules)}</p>`;
+  const bodyHtml = [
+    opening("Une place s'est libérée.", lead),
+    slot(time, day),
+    rows([{ left: services, right: formatPrice(data.totalPriceCents) }]),
+    details([`avec ${data.staffFirstName}`, `jusqu'à ${formatTime(data.endsAt)}`]),
+    `<p style="margin:28px 0 0;font-size:17px;line-height:1.55;"><strong style="color:${COLORS.leather};">${escapeHtml(holdHead)}</strong>${escapeHtml(holdTail)}</p>`,
+    button({ label: "Prendre cette place", href: data.offerUrl }),
+    links([
+      { label: "Pas cette fois, je reste sur la liste", href: data.offerUrl },
+      { label: "Quitter la liste d'attente", href: data.offerUrl },
+    ]),
+    note(rules),
+  ].join("\n");
 
   const html = layout({
     title: subject,

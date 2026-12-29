@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readable } from "./readable";
 import { renderCancellationEmail, type CancellationData } from "./cancellation";
 
 const base: CancellationData = {
@@ -21,7 +22,7 @@ describe("email d'annulation (R-30)", () => {
     expect(email.html).toContain("Coupe &amp; taille de barbe · 28 € · avec Orhan");
     expect(email.html).toContain("Reprendre rendez-vous");
     expect(email.html).toContain('href="https://exemple.fr/reservation"');
-    expect(email.html).toContain("Appelez-nous au 03 88 97 74 68");
+    expect(readable(email.html)).toContain("Appelez-nous au 03 88 97 74 68");
   });
 
   it("se lit sans prénom et protège le HTML", () => {
@@ -60,7 +61,7 @@ describe("email d'annulation décidée par le salon (R-33, R-63, D-52)", () => {
   it("ne dit pas « vous n'êtes pas à l'origine de cette annulation » : le client a été appelé", () => {
     const email = renderCancellationEmail(salon);
     expect(email.html).not.toContain("origine");
-    expect(email.html).toContain("Appelez-nous au 03 88 97 74 68");
+    expect(readable(email.html)).toContain("Appelez-nous au 03 88 97 74 68");
   });
 
   it("se lit sans prénom", () => {

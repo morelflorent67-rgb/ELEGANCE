@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readable } from "./readable";
 import { renderReminderEmail, type ReminderData } from "./reminder";
 
 const base: ReminderData = {
@@ -20,14 +21,13 @@ describe("email de rappel (R-61)", () => {
     const email = renderReminderEmail(base);
     expect(email.subject).toBe("Rappel : votre rendez-vous samedi à 10:00");
     expect(email.preheader).toBe("Modifiable en ligne jusqu'à jeudi 10:00");
-    expect(email.html).toContain("Dans 3 jours");
-    expect(email.html).toContain("Votre rendez-vous approche, Thomas.");
+    expect(email.html).toContain("Dans 3 jours, Thomas.");
     expect(email.html).toContain("On vous attend samedi au salon.");
-    expect(email.html).toContain("Samedi 24 octobre 2026");
+    expect(readable(email.html)).toContain("10:00 Samedi 24 octobre 2026");
     expect(email.html).toContain("10:00");
     expect(email.html).toContain("Coupe &amp; taille de barbe · 30 min");
     expect(email.html).toContain("28 €");
-    expect(email.html).toContain("avec Orhan");
+    expect(email.html).toContain("Avec Orhan");
     expect(email.html).toContain("162 route de Bischwiller, 67300 Schiltigheim");
     expect(email.html).toContain("Gérer mon rendez-vous");
     expect(email.html).toContain('href="https://exemple.fr/compte/rendez-vous"');
@@ -37,28 +37,30 @@ describe("email de rappel (R-61)", () => {
   it("donne la date limite de modification en ligne (R-61)", () => {
     const email = renderReminderEmail(base);
     expect(email.html).toContain("jeudi 22 octobre, 10:00");
-    expect(email.html).toContain("appelez le 03 88 97 74 68");
+    expect(readable(email.html)).toContain("appelez le 03 88 97 74 68");
     expect(email.text).toContain("jeudi 22 octobre, 10:00");
   });
 
   it("renvoie au salon quand la date limite est passée (R-30, R-32)", () => {
     const email = renderReminderEmail({ ...base, changeableOnline: false });
     expect(email.html).not.toContain("jusqu&#39;au");
-    expect(email.html).toContain("appelez le salon au 03 88 97 74 68");
+    expect(readable(email.html)).toContain("appelez le salon au 03 88 97 74 68");
     expect(email.html).not.toContain("Modifiez ou annulez en ligne");
     expect(email.preheader).toBe("On vous attend samedi à 10:00");
   });
 
   it("dit le délai réel : demain, aujourd'hui, dans N jours", () => {
-    expect(renderReminderEmail({ ...base, daysAway: 1 }).html).toContain("Demain");
-    expect(renderReminderEmail({ ...base, daysAway: 0 }).html).toContain("Aujourd&#39;hui");
+    expect(renderReminderEmail({ ...base, daysAway: 1 }).html).toContain(
+      "C&#39;est demain, Thomas.",
+    );
+    expect(renderReminderEmail({ ...base, daysAway: 0 }).html).toContain(
+      "C&#39;est aujourd&#39;hui, Thomas.",
+    );
     expect(renderReminderEmail({ ...base, daysAway: 2 }).html).toContain("Dans 2 jours");
   });
 
   it("se lit sans prénom et protège le HTML", () => {
-    expect(renderReminderEmail({ ...base, firstName: null }).html).toContain(
-      "Votre rendez-vous approche.",
-    );
+    expect(renderReminderEmail({ ...base, firstName: null }).html).toContain("Dans 3 jours.");
     const { html } = renderReminderEmail({ ...base, firstName: "<b>x</b>" });
     expect(html).not.toContain("<b>x</b>");
   });

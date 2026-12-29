@@ -9,19 +9,21 @@ import {
 import { SALON, salonAddressLine, salonMapsUrl } from "@/lib/salon";
 import {
   COLORS,
-  FONT,
   NO_ACCOUNT_TEXT,
-  button,
+  details,
   escapeHtml,
-  forNameHtml,
   layout,
+  links,
   manageButton,
   manageLine,
+  note,
   noticeLines,
+  opening,
+  rows,
+  slot,
   withoutAccount,
   type Recipient,
   type RenderedEmail,
-  DISPLAY_FONT,
 } from "../layout";
 
 export interface ModificationData extends Recipient {
@@ -86,42 +88,34 @@ export function renderModificationEmail(data: ModificationData): RenderedEmail {
       ? `Ce créneau ne vous convient plus ? Modifiez-le en ligne jusqu'au ${formatDay(data.changeDeadline)}, ${formatTime(data.changeDeadline)}, ou appelez le ${SALON.phoneDisplay}.`
       : `Pour tout nouveau changement, appelez le salon : ${SALON.phoneDisplay}.`;
 
-  const rows = data.items
-    .map(
-      (item) =>
-        `<tr><td style="padding:0 0 10px;font-family:${FONT};font-size:16px;line-height:1.4;color:${COLORS.ivory};">${escapeHtml(item.name)} · ${escapeHtml(formatDuration(item.durationMin))}</td><td align="right" style="padding:0 0 10px;font-family:${FONT};font-size:16px;line-height:1.4;color:${COLORS.ivory};white-space:nowrap;">${escapeHtml(formatPrice(item.priceCents))}</td></tr>`,
-    )
-    .join("");
-  const totalRow =
-    data.items.length > 1
-      ? `<tr><td style="padding:8px 0 0;border-top:1px solid ${COLORS.line};font-family:${FONT};font-size:16px;color:${COLORS.ivory};">Total · ${escapeHtml(formatDuration(data.durationMinutes))}</td><td align="right" style="padding:8px 0 0;border-top:1px solid ${COLORS.line};font-family:${FONT};font-size:16px;color:${COLORS.ivory};">${escapeHtml(formatPrice(data.totalPriceCents))}</td></tr>`
-      : "";
-
-  const bodyHtml = `
-<div style="font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:${COLORS.gold};">Rendez-vous modifié</div>
-<h1 style="margin:14px 0 0;font-family:${DISPLAY_FONT};font-size:38px;line-height:1.1;font-weight:400;color:${COLORS.ivory};">${escapeHtml(greeting)}</h1>
-<p style="margin:14px 0 0;font-size:16px;line-height:1.6;font-weight:300;color:${COLORS.ivorySoft};">${escapeHtml(lead)}</p>
-
-<div style="margin-top:28px;padding:0 4px;">
-<div style="font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:${COLORS.stone};padding-bottom:8px;">Avant</div>
-<div style="font-size:16px;line-height:1.4;color:${COLORS.stone};text-decoration:line-through;">${escapeHtml(previous)}</div>
-</div>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.graphite}" style="margin-top:24px;background:${COLORS.graphite};"><tr><td style="padding:28px;">
-<div style="font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:${COLORS.ivory};padding-bottom:18px;">Maintenant</div>
-<div style="font-size:12px;letter-spacing:0.26em;text-transform:uppercase;color:${COLORS.gold};">${escapeHtml(day)}</div>
-<div style="padding:4px 0 18px;font-family:${DISPLAY_FONT};font-size:46px;font-weight:400;line-height:1.1;color:${COLORS.ivory};">${escapeHtml(time)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${COLORS.line};"><tr><td height="18" style="height:18px;line-height:18px;font-size:1px;">&nbsp;</td></tr>${rows}${totalRow}</table>
-<div style="padding-top:14px;font-size:14px;line-height:1.6;color:${COLORS.stone};">${forNameHtml(data.forName)}avec ${escapeHtml(data.staffFirstName)}<br>Paiement sur place</div>
-</td></tr></table>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;"><tr>
-<td width="50%" style="padding-right:6px;">${manageButton(data, data.manageUrl)}</td>
-<td width="50%" style="padding-left:6px;">${button("Mettre à jour l'agenda", data.calendarUrl, "secondary")}</td>
-</tr></table>
-
-<p style="margin:28px 0 0;font-size:14px;line-height:1.55;color:${COLORS.stone};">${escapeHtml(changeText)}</p>
-<p style="margin:20px 0 0;font-size:14px;line-height:1.55;color:${COLORS.stone};">${escapeHtml(salonAddressLine)} · <a href="${salonMapsUrl}" style="color:${COLORS.ivory};">Itinéraire</a></p>`;
+  const bodyHtml = [
+    opening(greeting, lead),
+    `<p style="margin:28px 0 0;font-size:16px;line-height:1.5;color:${COLORS.muted};">Avant : <s>${escapeHtml(previous)}</s></p>`,
+    slot(time, day),
+    rows([
+      ...data.items.map((item) => ({
+        left: `${item.name} · ${formatDuration(item.durationMin)}`,
+        right: formatPrice(item.priceCents),
+      })),
+      ...(data.items.length > 1
+        ? [
+            {
+              left: `Total · ${formatDuration(data.durationMinutes)}`,
+              right: formatPrice(data.totalPriceCents),
+              strong: true,
+            },
+          ]
+        : []),
+    ]),
+    details([
+      data.forName && `Pour ${data.forName}`,
+      `avec ${data.staffFirstName}`,
+      "Paiement sur place",
+    ]),
+    manageButton(data, data.manageUrl),
+    links([{ label: "Mettre à jour l'agenda", href: data.calendarUrl }]),
+    note(changeText),
+  ].join("\n");
 
   const html = layout({
     title: subject,

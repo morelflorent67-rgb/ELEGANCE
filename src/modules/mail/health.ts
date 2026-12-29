@@ -1,6 +1,6 @@
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import type { Database } from "@/db/types";
-import { emailOutbox } from "@/db/schema";
+import { emailOutbox, salonSettings } from "@/db/schema";
 
 // État de la file d'envoi pour la surveillance (/api/health, lot 8). Aucune donnée personnelle : des nombres.
 
@@ -39,4 +39,10 @@ export async function outboxHealth(db: Database, now: Date = new Date()): Promis
       .where(and(eq(emailOutbox.status, "failed"), gte(emailOutbox.createdAt, failedSince))),
   ]);
   return { overdue: overdue?.n ?? 0, failedLastWeek: failed?.n ?? 0 };
+}
+
+/** Le lien d'avis est-il posé ? Sans lui, aucune invitation ne part, et rien d'autre ne le dit (D-144). */
+export async function reviewLinkSet(db: Database): Promise<boolean> {
+  const [settings] = await db.select({ reviewUrl: salonSettings.reviewUrl }).from(salonSettings);
+  return !!settings?.reviewUrl;
 }

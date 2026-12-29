@@ -9,14 +9,14 @@ import {
 import { SALON } from "@/lib/salon";
 import {
   COLORS,
-  FONT,
   button,
   escapeHtml,
   layout,
-  type RenderedEmail,
+  note,
   noticeLines,
+  opening,
   type Recipient,
-  DISPLAY_FONT,
+  type RenderedEmail,
 } from "../layout";
 
 export interface CancellationData extends Recipient {
@@ -60,23 +60,23 @@ export function renderCancellationEmail(data: CancellationData): RenderedEmail {
   const duration = formatDuration(data.items.reduce((sum, i) => sum + i.durationMin, 0));
   const groupLine = (d: { startsAt: Date; staffFirstName: string }) =>
     `${capitalize(formatDay(d.startsAt))} · ${formatTime(d.startsAt)} · avec ${d.staffFirstName}`;
-  const card = group
-    ? `<div style="font-size:16px;line-height:1.5;color:${COLORS.stone};">${escapeHtml(`${data.items.map((i) => i.name).join(" + ")} · ${formatPrice(total)}`)}</div>
-${group.map((d) => `<div style="padding-top:10px;font-family:${FONT};font-size:16px;line-height:1.5;color:${COLORS.stone};text-decoration:line-through;">${escapeHtml(groupLine(d))}</div>`).join("\n")}`
-    : `<div style="font-size:12px;letter-spacing:0.26em;text-transform:uppercase;color:${COLORS.stone};">${escapeHtml(when)}</div>
-<div style="padding-top:10px;font-family:${FONT};font-size:16px;line-height:1.5;color:${COLORS.stone};text-decoration:line-through;">${escapeHtml(summary)}</div>`;
+  const cancelled = (
+    group
+      ? [
+          `${data.items.map((i) => i.name).join(" + ")} · ${formatPrice(total)}`,
+          ...group.map(groupLine),
+        ]
+      : [when, summary]
+  )
+    .map((line, index) => (group && index === 0 ? escapeHtml(line) : `<s>${escapeHtml(line)}</s>`))
+    .join("<br>");
 
-  const bodyHtml = `
-<div style="font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:${COLORS.stone};">${group ? "Rendez-vous annulés" : "Rendez-vous annulé"}</div>
-<h1 style="margin:14px 0 0;font-family:${DISPLAY_FONT};font-size:38px;line-height:1.1;font-weight:400;color:${COLORS.ivory};">${group ? "Vos rendez-vous sont annulés." : "Votre rendez-vous est annulé."}</h1>
-<p style="margin:14px 0 0;font-size:16px;line-height:1.6;font-weight:300;color:${COLORS.ivorySoft};">${escapeHtml(intro)}</p>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;border:1px solid ${COLORS.line};"><tr><td style="padding:24px 28px;">
-${card}
-</td></tr></table>
-
-<div style="margin-top:24px;">${button("Reprendre rendez-vous", data.bookUrl, "primary")}</div>
-<p style="margin:28px 0 0;font-size:14px;line-height:1.55;color:${COLORS.stone};">${escapeHtml(notYou)}</p>`;
+  const bodyHtml = [
+    opening(group ? "Vos rendez-vous sont annulés." : "Votre rendez-vous est annulé.", intro),
+    `<div style="margin-top:36px;padding:18px 0;border-top:1px solid ${COLORS.line};border-bottom:1px solid ${COLORS.line};font-size:17px;line-height:1.7;color:${COLORS.muted};">${cancelled}</div>`,
+    button({ label: "Reprendre rendez-vous", href: data.bookUrl }),
+    note(notYou),
+  ].join("\n");
 
   const html = layout({
     title: subject,

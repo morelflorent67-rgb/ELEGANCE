@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readable } from "./readable";
 import { renderWaitlistOfferEmail, type WaitlistOfferData } from "./waitlist-offer";
 
 const base: WaitlistOfferData = {
@@ -23,7 +24,7 @@ describe("email « Une place s'est libérée » (D-99, D-100)", () => {
     expect(email.preheader).toBe(
       "Gardée pour vous 15 minutes, jusqu'à 15:07. Confirmez en un geste.",
     );
-    expect(email.html).toContain("Une place s'est libérée.");
+    expect(readable(email.html)).toContain("Une place s'est libérée.");
     expect(email.html).toContain("Bonjour Karim, une place vient de se libérer avec Orhan");
     expect(email.html).toContain("Coupe &amp; taille de barbe");
     expect(email.html).toContain("28 €");
@@ -35,7 +36,7 @@ describe("email « Une place s'est libérée » (D-99, D-100)", () => {
     const { html, text } = renderWaitlistOfferEmail(base);
     expect(html).toContain("Prendre cette place");
     expect(html).toContain("Pas cette fois, je reste sur la liste");
-    expect(html).toContain("Quitter la liste d'attente");
+    expect(readable(html)).toContain("Quitter la liste d'attente");
     expect(text).toContain("Prendre cette place : https://exemple.fr/attente/abc");
   });
 

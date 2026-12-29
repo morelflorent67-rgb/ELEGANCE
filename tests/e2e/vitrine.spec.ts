@@ -150,6 +150,7 @@ test("sonde de santé : base et file d'envoi, sans donnée personnelle", async (
     status: "ok",
     database: "ok",
     emails: { overdue: 0, failedLastWeek: 0 },
+    reviewLink: true,
   });
 });
 

@@ -2,19 +2,20 @@ import { capitalize, formatDay, formatDuration, formatPrice, formatTime } from "
 import { SALON, salonAddressLine, salonMapsUrl } from "@/lib/salon";
 import {
   COLORS,
-  FONT,
   NO_ACCOUNT_TEXT,
-  button,
+  details,
   escapeHtml,
-  forNameHtml,
   layout,
+  links,
   manageButton,
   manageLine,
+  note,
   noticeLines,
+  opening,
+  rows,
   withoutAccount,
   type Recipient,
   type RenderedEmail,
-  DISPLAY_FONT,
 } from "../layout";
 
 export interface SeriesConfirmationData extends Recipient {
@@ -62,39 +63,22 @@ export function renderSeriesConfirmationEmail(data: SeriesConfirmationData): Ren
 
   const line = (d: SeriesConfirmationData["dates"][number]) =>
     `${capitalize(formatDay(d.startsAt))} · ${formatTime(d.startsAt)} · avec ${d.staffFirstName}`;
-  const dateRows = data.dates
-    .map(
-      (d, index) =>
-        `<tr><td style="padding:12px 0;${index > 0 ? `border-top:1px solid ${COLORS.line};` : ""}font-family:${FONT};font-size:16px;line-height:1.4;color:${COLORS.ivory};">${escapeHtml(`${capitalize(formatDay(d.startsAt))} · ${formatTime(d.startsAt)}`)}</td><td align="right" style="padding:12px 0;${index > 0 ? `border-top:1px solid ${COLORS.line};` : ""}font-family:${FONT};font-size:14px;line-height:1.4;color:${COLORS.stone};white-space:nowrap;">avec ${escapeHtml(d.staffFirstName)}</td></tr>`,
-    )
-    .join("");
   const services = `${serviceNames} · ${formatDuration(data.durationMinutes)} · ${formatPrice(data.totalPriceCents)}`;
 
-  const bodyHtml = `
-<div style="font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:${COLORS.gold};">${data.extended ? "Série prolongée" : "Rendez-vous confirmés"}</div>
-<h1 style="margin:14px 0 0;font-family:${DISPLAY_FONT};font-size:38px;line-height:1.1;font-weight:400;color:${COLORS.ivory};">${escapeHtml(greeting)}</h1>
-<p style="margin:14px 0 0;font-size:16px;line-height:1.6;font-weight:300;color:${COLORS.ivorySoft};">${escapeHtml(intro)}</p>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.graphite}" style="margin-top:28px;background:${COLORS.graphite};"><tr><td style="padding:28px;">
-<div style="font-size:12px;letter-spacing:0.26em;text-transform:uppercase;color:${COLORS.gold};">${escapeHtml(data.ruleLabel)}</div>
-<div style="padding:8px 0 18px;font-size:16px;line-height:1.5;color:${COLORS.ivory};">${escapeHtml(services)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${COLORS.line};">${dateRows}</table>
-<div style="padding-top:14px;font-size:14px;line-height:1.6;color:${COLORS.stone};">${forNameHtml(data.forName)}Paiement sur place, à chaque rendez-vous</div>
-</td></tr></table>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;"><tr>
-<td width="50%" style="padding-right:6px;">${manageButton(data, data.manageUrl)}</td>
-<td width="50%" style="padding-left:6px;">${button("Ajouter à l'agenda", data.calendarUrl, "secondary")}</td>
-</tr></table>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;"><tr>
-<td valign="top" width="50%" style="padding-right:12px;font-size:15px;line-height:1.5;color:${COLORS.ivory};">
-<div style="font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:${COLORS.stone};padding-bottom:6px;">Adresse</div>
-${escapeHtml(SALON.street)}<br><span style="color:${COLORS.ivorySoft};">${escapeHtml(`${SALON.postalCode} ${SALON.city}`)}</span><br><a href="${salonMapsUrl}" style="font-size:14px;color:${COLORS.ivory};">Itinéraire</a></td>
-<td valign="top" width="50%" style="padding-left:12px;font-size:15px;line-height:1.5;color:${COLORS.ivorySoft};">
-<div style="font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:${COLORS.stone};padding-bottom:6px;">Un changement ?</div>
-${escapeHtml(changeText)}<br>Un rappel vous est envoyé avant chaque rendez-vous.</td>
-</tr></table>`;
+  const bodyHtml = [
+    opening(greeting, intro),
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:40px;border-top:3px solid ${COLORS.ink};"><tr><td style="padding:20px 0;font-size:24px;line-height:1.3;font-weight:700;letter-spacing:-0.02em;color:${COLORS.ink};">${escapeHtml(data.ruleLabel)}<div style="padding-top:6px;font-size:16px;line-height:1.5;font-weight:400;letter-spacing:0;color:${COLORS.muted};">${escapeHtml(services)}</div></td></tr></table>`,
+    rows(
+      data.dates.map((d) => ({
+        left: `${capitalize(formatDay(d.startsAt))} · ${formatTime(d.startsAt)}`,
+        right: `avec ${d.staffFirstName}`,
+      })),
+    ),
+    details([data.forName && `Pour ${data.forName}`, "Paiement sur place, à chaque rendez-vous"]),
+    manageButton(data, data.manageUrl),
+    links([{ label: "Ajouter à l'agenda", href: data.calendarUrl }]),
+    note(`${changeText} Un rappel vous est envoyé avant chaque rendez-vous.`),
+  ].join("\n");
 
   const html = layout({
     title: subject,

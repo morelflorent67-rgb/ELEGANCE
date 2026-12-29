@@ -1,44 +1,22 @@
-import { SALON, salonAddressLine } from "@/lib/salon";
+import { SALON, salonAddressLine, salonMapsUrl } from "@/lib/salon";
 
-// Gabarit commun des emails : tableaux HTML (les clients mail ignorent flex et grid), 600 px. Charte vert et or du
-// site et de l'app (lot 31, D-129, d'après D-127) : fond vert profond, cartes au liseré or, titres en Cormorant
-// italique soulignés d'un filet or, bouton principal en dégradé or. Manrope et Cormorant Garamond (D-93), Arial et
-// Georgia en repli : la plupart des messageries n'ont pas ces polices. Chaque couleur est répétée en attribut bgcolor
-// pour résister au mode sombre forcé d'Outlook ; le dégradé or a un aplat or en repli.
+// Gabarit commun des emails (lot 38, D-143, remplace la charte vert et or de D-129) : la papeterie d'un salon. Papier
+// ivoire, encre vert profond, une seule graisse forte, l'heure du rendez-vous en très grand, une seule action pleine, et
+// les vraies photos du salon. Ni carte, ni dégradé, ni petites capitales espacées.
+// Tableaux HTML (les messageries ignorent flex et grid), 600 px. Les polices sont celles de l'appareil : ce que nous
+// voyons à l'essai est ce que le client reçoit. Les couleurs sont répétées en attribut bgcolor pour Outlook.
 
 export const COLORS = {
-  ink: "#01180f",
-  graphite: "#053021",
-  ivory: "#efe9dd",
-  ivorySoft: "#c9c3b7",
-  stone: "#b5af9d",
-  gold: "#e3b25c",
-  goldShine: "#fee3a6",
-  goldEdge: "#8c7a45",
-  line: "#1f4a37",
+  paper: "#f5f2ea",
+  ink: "#10261c",
+  text: "#33453c",
+  muted: "#5d6b63",
+  line: "#d5d2c5",
+  /** Cuir des banquettes : l'échéance d'une place gardée, rien d'autre. */
+  leather: "#9a4520",
 } as const;
 
-const GOLD_GRADIENT = "linear-gradient(180deg, #fee3a6 0%, #eecc87 50%, #cc7e2b 100%)";
-
-/** Filet or sous les titres (`h1.font-display` du site). */
-const GOLD_RULE = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;"><tr><td width="56" height="2" bgcolor="${COLORS.gold}" style="width:56px;height:2px;line-height:2px;font-size:1px;background:${COLORS.gold};">&nbsp;</td></tr></table>`;
-
-/**
- * Habille le corps des modèles à la charte : titres en italique avec le filet or, cartes au liseré or. Les modèles
- * gardent leur structure ; seule la présentation change ici.
- */
-export function dressBody(bodyHtml: string): string {
-  return bodyHtml
-    .replace(/<h1 style="/g, '<h1 style="font-style:italic;')
-    .replace(/<\/h1>/g, `</h1>${GOLD_RULE}`)
-    .replace(
-      new RegExp(`bgcolor="${COLORS.graphite}" style="`, "g"),
-      `bgcolor="${COLORS.graphite}" style="border:1px solid ${COLORS.goldEdge};`,
-    );
-}
-
-export const FONT = "Manrope, 'Helvetica Neue', Arial, Helvetica, sans-serif";
-export const DISPLAY_FONT = "'Cormorant Garamond', Georgia, 'Times New Roman', serif";
+export const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 export function escapeHtml(text: string): string {
   return text
@@ -78,13 +56,6 @@ export const NO_ACCOUNT_TEXT =
 export const withoutAccount = (recipient: Recipient) =>
   recipient.hasAccount === false && !!recipient.signupUrl;
 
-/** « Gérer mon rendez-vous », ou « Créer mon compte » pour une fiche sans compte (D-81). */
-export function manageButton(recipient: Recipient, manageUrl: string): string {
-  return withoutAccount(recipient)
-    ? button("Créer mon compte", recipient.signupUrl!, "primary")
-    : button("Gérer mon rendez-vous", manageUrl, "primary");
-}
-
 export function manageLine(recipient: Recipient, manageUrl: string): string {
   return withoutAccount(recipient)
     ? `Créer mon compte : ${recipient.signupUrl}`
@@ -95,55 +66,148 @@ export function manageLine(recipient: Recipient, manageUrl: string): string {
 export const noticeLines = (recipient: Recipient): string[] =>
   recipient.originNotice ? ["", ORIGIN_NOTICE] : [];
 
-/** « Pour Lina » au-dessus du coiffeur, quand le RDV est pris pour un proche (D-80). */
-export const forNameHtml = (forName: string | null | undefined) =>
-  forName ? `Pour ${escapeHtml(forName)}<br>` : "";
+// ------------------------------------------------------------------------------------------------ briques
 
-/** Bouton « tableau » : principal (dégradé or, texte vert) ou secondaire (contour or), coins arrondis comme l'app. */
-export function button(label: string, href: string, kind: "primary" | "secondary"): string {
-  const primary = kind === "primary";
-  const bg = primary ? COLORS.gold : COLORS.ink;
-  const background = primary ? `background:${COLORS.gold};background-image:${GOLD_GRADIENT};` : `background:${COLORS.ink};`;
-  const color = primary ? COLORS.ink : COLORS.ivory;
-  const border = primary ? "#cc7e2b" : COLORS.gold;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td align="center" bgcolor="${bg}" style="${background}border:1px solid ${border};border-radius:12px;"><a href="${escapeHtml(href)}" style="display:block;padding:19px 12px;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;text-decoration:none;color:${color};">${escapeHtml(label)}</a></td></tr></table>`;
+const TABLE = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+
+export interface Link {
+  label: string;
+  href: string;
 }
+
+const anchor = (link: Link, color: string = COLORS.ink) =>
+  `<a href="${escapeHtml(link.href)}" style="color:${color};text-decoration:underline;text-underline-offset:3px;">${escapeHtml(link.label)}</a>`;
+
+/** Titre et phrase d'ouverture. */
+export function opening(title: string, lead?: string): string {
+  return `<h1 class="h1" style="margin:0;font-family:${FONT};font-size:44px;line-height:1.06;font-weight:700;letter-spacing:-0.035em;color:${COLORS.ink};">${escapeHtml(title)}</h1>${
+    lead
+      ? `<p style="margin:16px 0 0;font-size:18px;line-height:1.5;color:${COLORS.text};">${escapeHtml(lead)}</p>`
+      : ""
+  }`;
+}
+
+/** Le créneau, en très grand : l'heure à gauche, « Samedi / 24 octobre 2026 » à droite, sous un trait plein. */
+export function slot(time: string, day: string): string {
+  const [weekday, ...date] = day.split(" ");
+  return `<table ${TABLE} style="margin-top:40px;border-top:3px solid ${COLORS.ink};"><tr>
+<td valign="bottom" class="time" style="padding:22px 0 20px;font-family:${FONT};font-size:92px;line-height:0.86;font-weight:700;letter-spacing:-0.055em;color:${COLORS.ink};white-space:nowrap;">${escapeHtml(time)}</td>
+<td valign="bottom" align="right" class="day" style="padding:22px 0 20px 12px;font-family:${FONT};font-size:20px;line-height:1.25;color:${COLORS.ink};"><strong>${escapeHtml(weekday)}</strong><br>${escapeHtml(date.join(" "))}</td>
+</tr></table>`;
+}
+
+/** Lignes à deux colonnes séparées par un filet : prestations et prix, dates d'une série. */
+export function rows(lines: { left: string; right: string; strong?: boolean }[]): string {
+  const cell = `padding:15px 0;border-top:1px solid ${COLORS.line};font-family:${FONT};font-size:17px;line-height:1.35;color:${COLORS.ink};`;
+  return `<table ${TABLE}>${lines
+    .map((line) => {
+      const weight = line.strong ? "font-weight:700;" : "";
+      return `<tr><td valign="top" style="${cell}${weight}">${escapeHtml(line.left)}</td><td valign="top" align="right" style="${cell}${weight}padding-left:16px;white-space:nowrap;">${escapeHtml(line.right)}</td></tr>`;
+    })
+    .join("")}</table>`;
+}
+
+/** Précisions sous les lignes : « Pour Lina », « avec Orhan », « Paiement sur place ». */
+export function details(lines: (string | null | undefined | false)[]): string {
+  const kept = lines
+    .filter((line): line is string => !!line)
+    .map((line, index) => (index === 0 ? line.charAt(0).toUpperCase() + line.slice(1) : line));
+  return `<p style="margin:0;padding:15px 0 0;border-top:1px solid ${COLORS.line};font-size:16px;line-height:1.55;color:${COLORS.muted};">${kept.map(escapeHtml).join("<br>")}</p>`;
+}
+
+/** L'action de l'email : une seule par message. */
+export function button(link: Link): string {
+  return `<table ${TABLE} style="margin-top:32px;"><tr><td align="center" bgcolor="${COLORS.ink}" style="background:${COLORS.ink};border-radius:3px;"><a href="${escapeHtml(link.href)}" style="display:block;padding:20px 16px;font-family:${FONT};font-size:17px;line-height:1.2;font-weight:700;text-decoration:none;color:${COLORS.paper};">${escapeHtml(link.label)}</a></td></tr></table>`;
+}
+
+/** Les actions secondaires, en liens sous le bouton, un par ligne. */
+export function links(list: Link[]): string {
+  return `<p style="margin:18px 0 0;font-size:16px;line-height:2;color:${COLORS.muted};">${list
+    .map((link) => anchor(link))
+    .join("<br>")}</p>`;
+}
+
+/** Le numéro du salon ne se coupe jamais en fin de ligne. */
+const keepPhone = (html: string) =>
+  html.replaceAll(
+    SALON.phoneDisplay,
+    `<span style="white-space:nowrap;">${SALON.phoneDisplay}</span>`,
+  );
+
+/** Paragraphe courant. */
+export function note(text: string): string {
+  return `<p style="margin:28px 0 0;font-size:16px;line-height:1.6;color:${COLORS.text};">${keepPhone(escapeHtml(text))}</p>`;
+}
+
+/** Lien discret de désinscription. */
+export function unsubscribe(link: Link): string {
+  return `<p style="margin:32px 0 0;font-size:14px;line-height:1.5;">${anchor(link, COLORS.muted)}</p>`;
+}
+
+/** « Gérer mon rendez-vous », ou « Créer mon compte » pour une fiche sans compte (D-81). */
+export function manageButton(recipient: Recipient, manageUrl: string): string {
+  return withoutAccount(recipient)
+    ? button({ label: "Créer mon compte", href: recipient.signupUrl! })
+    : button({ label: "Gérer mon rendez-vous", href: manageUrl });
+}
+
+/** Photos du salon, 1200 × 560, dans `public/email` (`scripts/make-email-images.mjs`). */
+const PHOTOS = {
+  salon: { file: "salon.jpg", alt: "Les fauteuils du salon sous le plafond lumineux" },
+  fauteuil: { file: "fauteuil.jpg", alt: "Un fauteuil du salon devant le mur végétal" },
+} as const;
+
+// ------------------------------------------------------------------------------------------------ gabarit
 
 export function layout(input: {
   title: string;
   preheader: string;
+  /** Adresse du logo ; les photos sont dans le même dossier. */
   logoUrl: string;
   bodyHtml: string;
   footerNote: string;
+  /** Photo pleine largeur : avant le texte (`top`) ou au-dessus de l'adresse (`bottom`). */
+  photo?: { name: keyof typeof PHOTOS; at: "top" | "bottom" };
   /** D-78 : la mention d'origine de l'adresse, en pied d'email. */
   originNotice?: boolean;
 }): string {
-  const { title, preheader, logoUrl, bodyHtml, footerNote, originNotice } = input;
+  const { title, preheader, logoUrl, bodyHtml, footerNote, originNotice, photo } = input;
+  const picture = (at: "top" | "bottom") =>
+    photo?.at === at
+      ? `<tr><td style="line-height:0;font-size:0;"><img src="${escapeHtml(new URL(PHOTOS[photo.name].file, logoUrl).href)}" width="600" height="280" alt="${escapeHtml(PHOTOS[photo.name].alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>\n`
+      : "";
+  const small = `font-size:14px;line-height:1.55;color:${COLORS.muted};`;
   return `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark only">
-<meta name="supported-color-schemes" content="dark">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
 <title>${escapeHtml(title)}</title>
+<style>
+:root { color-scheme: light only; supported-color-schemes: light only; }
+@media (max-width: 480px) {
+  .pad { padding-left: 24px !important; padding-right: 24px !important; }
+  .h1 { font-size: 36px !important; }
+  .time { font-size: 68px !important; }
+  .day { font-size: 17px !important; }
+}
+</style>
 </head>
-<body style="margin:0;padding:0;background:${COLORS.ink};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${COLORS.ink};">${escapeHtml(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.ink}" style="background:${COLORS.ink};">
+<body style="margin:0;padding:0;background:${COLORS.paper};-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${COLORS.paper};">${escapeHtml(preheader)}${"&#847;&zwnj;&nbsp;".repeat(60)}</div>
+<table ${TABLE} bgcolor="${COLORS.paper}" style="background:${COLORS.paper};">
 <tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.ink}" style="width:100%;max-width:600px;background:${COLORS.ink};">
-<tr><td align="center" bgcolor="${COLORS.ink}" style="background:${COLORS.ink};line-height:0;"><img src="${escapeHtml(logoUrl)}" width="600" height="120" alt="${escapeHtml(SALON.name)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>
-<tr><td style="padding:44px 32px 8px;font-family:${FONT};color:${COLORS.ivory};">${dressBody(bodyHtml)}</td></tr>
-<tr><td style="padding:40px 32px 40px;font-family:${FONT};font-size:13px;line-height:1.6;color:${COLORS.stone};border-top:1px solid ${COLORS.line};">
-<div style="font-family:${DISPLAY_FONT};font-size:18px;font-style:italic;color:${COLORS.gold};">${escapeHtml(SALON.name)}</div>
-<div style="padding-top:4px;color:${COLORS.ivory};">${escapeHtml(SALON.tagline)}</div>
-<div style="padding-top:12px;">${escapeHtml(salonAddressLine)} · ${escapeHtml(SALON.phoneDisplay)}</div>
-<div style="padding-top:12px;"><a href="${SALON.instagram}" style="color:${COLORS.ivorySoft};">Instagram</a> · <a href="${SALON.snapchat}" style="color:${COLORS.ivorySoft};">Snapchat</a></div>
-<div style="padding-top:12px;font-size:12px;">${escapeHtml(footerNote)}</div>${
-    originNotice
-      ? `<div style="padding-top:12px;font-size:12px;color:${COLORS.ivorySoft};">${escapeHtml(ORIGIN_NOTICE)}</div>`
-      : ""
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.paper}" style="width:100%;max-width:600px;background:${COLORS.paper};text-align:left;">
+<tr><td class="pad" style="padding:40px 40px 36px;line-height:0;"><img src="${escapeHtml(logoUrl)}" width="176" height="36" alt="${escapeHtml(SALON.name)}" style="display:block;width:176px;height:36px;border:0;font-family:${FONT};font-size:18px;font-weight:700;line-height:36px;color:${COLORS.ink};"></td></tr>
+${picture("top")}<tr><td class="pad" style="padding:${photo?.at === "top" ? "40px" : "20px"} 40px 52px;font-family:${FONT};color:${COLORS.text};">
+${bodyHtml}
+</td></tr>
+${picture("bottom")}<tr><td class="pad" style="padding:32px 40px 48px;font-family:${FONT};${photo?.at === "bottom" ? "" : `border-top:1px solid ${COLORS.line};`}">
+<p style="margin:0;font-size:16px;line-height:1.55;color:${COLORS.ink};"><strong>${escapeHtml(SALON.name)}</strong><br>${escapeHtml(salonAddressLine)}<br>${anchor({ label: "Itinéraire", href: salonMapsUrl })}<span style="color:#a9aea4;">&nbsp;&nbsp;·&nbsp; </span>${anchor({ label: SALON.phoneDisplay, href: SALON.phoneHref })}<span style="color:#a9aea4;">&nbsp;&nbsp;·&nbsp; </span>${anchor({ label: "Instagram", href: SALON.instagram })}</p>
+<p style="margin:20px 0 0;${small}">${escapeHtml(footerNote)}</p>${
+    originNotice ? `\n<p style="margin:12px 0 0;${small}">${escapeHtml(ORIGIN_NOTICE)}</p>` : ""
   }
 </td></tr>
 </table>

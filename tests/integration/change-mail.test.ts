@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { readable } from "../../src/modules/mail/templates/readable";
 import { loadCalendarEvent } from "../../src/modules/calendar/event";
 import {
   cancelAppointment,
@@ -102,9 +103,9 @@ describe("R-30 : email de modification", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe("Votre rendez-vous est déplacé au jeudi 12 novembre");
     expect(sent[0].html).toContain("Mardi 10 novembre · 10:00 · avec Orhan"); // avant, coiffeur changé
-    expect(sent[0].html).toContain("Jeudi 12 novembre 2026");
+    expect(readable(sent[0].html)).toContain("14:30 Jeudi 12 novembre 2026");
     expect(sent[0].html).toContain("14:30");
-    expect(sent[0].html).toContain("avec Enes");
+    expect(sent[0].html).toContain("Avec Enes");
     expect(sent[0].html).toContain(`https://exemple.fr/api/agenda/${created.id}?t=`);
   });
 
@@ -219,9 +220,9 @@ describe("R-33, R-63, D-52 : emails d'un changement décidé par le salon", () =
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe("Votre rendez-vous est déplacé au mardi 10 novembre");
     expect(sent[0].html).toContain("Suite à notre échange, nous avons déplacé votre rendez-vous");
-    expect(sent[0].html).toContain("Mardi 10 novembre 2026"); // maintenant
+    expect(readable(sent[0].html)).toContain("14:30 Mardi 10 novembre 2026"); // maintenant
     expect(sent[0].html).toContain("14:30");
-    expect(sent[0].html).toContain("avec Enes");
+    expect(sent[0].html).toContain("Avec Enes");
   });
 
   it("un changement du client garde ses textes habituels", async () => {

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { OVERDUE_AFTER_HOURS, outboxHealth } from "../../src/modules/mail/health";
+import { OVERDUE_AFTER_HOURS, outboxHealth, reviewLinkSet } from "../../src/modules/mail/health";
 import { NOW, connectTestDb } from "./helpers";
 
 // Surveillance de la file d'envoi (lot 8) : /api/health signale un email qui aurait dû partir et n'est pas parti.
@@ -47,5 +47,18 @@ describe("outboxHealth", () => {
     await addEmail({ status: "failed", nextAttemptAt: hoursBefore(2) });
     await addEmail({ status: "failed", nextAttemptAt: hoursBefore(24 * 8) });
     expect(await outboxHealth(t.db, NOW)).toEqual({ overdue: 0, failedLastWeek: 1 });
+  });
+});
+
+describe("lien d'avis (R-64, D-144)", () => {
+  it("les données de départ posent le lien : une base neuve envoie les invitations", async () => {
+    expect(await reviewLinkSet(t.db)).toBe(true);
+  });
+
+  it("dit si le lien manque : sans lui, aucune invitation ne part", async () => {
+    await t.sql`update salon_settings set review_url = null`;
+    expect(await reviewLinkSet(t.db)).toBe(false);
+    await t.sql`update salon_settings set review_url = 'https://exemple.fr/avis'`;
+    expect(await reviewLinkSet(t.db)).toBe(true);
   });
 });

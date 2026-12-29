@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readable } from "./readable";
 import { renderConfirmationEmail, type ConfirmationData } from "./confirmation";
 
 const base: ConfirmationData = {
@@ -22,11 +23,11 @@ describe("R-60 : email de confirmation", () => {
     expect(email.subject).toBe("Votre rendez-vous du samedi 24 octobre est confirmé");
     expect(email.preheader).toBe("10:00 · Coupe & taille de barbe avec Orhan");
     expect(email.html).toContain("À samedi, Thomas.");
-    expect(email.html).toContain("Samedi 24 octobre 2026");
+    expect(readable(email.html)).toContain("10:00 Samedi 24 octobre 2026");
     expect(email.html).toContain("10:00");
     expect(email.html).toContain("Coupe &amp; taille de barbe · 30 min");
     expect(email.html).toContain("28 €");
-    expect(email.html).toContain("avec Orhan");
+    expect(email.html).toContain("Avec Orhan");
     expect(email.html).toContain("Paiement sur place");
     expect(email.html).toContain("162 route de Bischwiller");
     expect(email.html).toContain("03 88 97 74 68");
@@ -40,7 +41,7 @@ describe("R-60 : email de confirmation", () => {
 
   it("un RDV pris moins de 48 h avant renvoie directement au salon (R-32)", () => {
     const { html } = renderConfirmationEmail({ ...base, changeableOnline: false });
-    expect(html).toContain("Pour tout changement, appelez le salon : 03 88 97 74 68.");
+    expect(readable(html)).toContain("Pour tout changement, appelez le salon : 03 88 97 74 68.");
     expect(html).not.toContain("Modifiable ou annulable");
   });
 
@@ -79,19 +80,18 @@ describe("R-60 : email de confirmation", () => {
     expect(renderConfirmationEmail({ ...base, firstName: null }).html).toContain("À samedi.");
   });
 
-  it("utilise l'en-tête en PNG, et un thème sombre déclaré", () => {
+  it("affiche le logo et la photo du salon, servis par le site, sur un papier clair déclaré (D-143)", () => {
     const { html } = renderConfirmationEmail(base);
     expect(html).toContain('src="https://exemple.fr/email/logo.png"');
-    expect(html).toContain('<meta name="color-scheme" content="dark only">');
+    expect(html).toContain('src="https://exemple.fr/email/salon.jpg"');
+    expect(html).toContain('alt="Les fauteuils du salon sous le plafond lumineux"');
+    expect(html).toContain('<meta name="color-scheme" content="light only">');
+    expect(html).toContain('bgcolor="#f5f2ea"');
   });
 
-  it("suit la charte vert et or (D-129) : fond vert, titre en italique souligné d'or, carte au liseré or, bouton or", () => {
+  it("n'a qu'une action pleine, et ni dégradé ni carte (D-143)", () => {
     const { html } = renderConfirmationEmail(base);
-    expect(html).toContain('bgcolor="#01180f"');
-    expect(html).toMatch(/<h1 style="font-style:italic;/);
-    expect(html).toMatch(/<\/h1><table[^>]*><tr><td width="56" height="2" bgcolor="#e3b25c"/);
-    expect(html).toContain('bgcolor="#053021" style="border:1px solid #8c7a45;');
-    expect(html).toContain("background-image:linear-gradient(180deg, #fee3a6 0%, #eecc87 50%, #cc7e2b 100%)");
-    expect(html).not.toContain("#0b0a09");
+    expect(html.match(/bgcolor="#10261c"/g)).toHaveLength(1);
+    expect(html).not.toMatch(/gradient|box-shadow|text-transform/);
   });
 });

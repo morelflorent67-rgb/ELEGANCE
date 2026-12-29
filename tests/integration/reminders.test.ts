@@ -146,12 +146,11 @@ describe("R-61 : le contenu du rappel", () => {
     const { sent } = await run(dueAt);
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe("Rappel : votre rendez-vous samedi à 10:00");
-    expect(sent[0].html).toContain("Dans 3 jours");
-    expect(sent[0].html).toContain("Votre rendez-vous approche, Thomas.");
+    expect(sent[0].html).toContain("Dans 3 jours, Thomas.");
     expect(sent[0].html).toContain("Coupe &amp; taille de barbe · 30 min");
-    expect(sent[0].html).toContain("avec Orhan");
+    expect(sent[0].html).toContain("Avec Orhan");
     expect(sent[0].html).toContain("https://exemple.fr/compte/rendez-vous");
-    expect(sent[0].html).toContain("https://exemple.fr/email/entete.png");
+    expect(sent[0].html).toContain("https://exemple.fr/email/logo-vert.png");
     // Samedi 10 h − 48 h = jeudi 5 novembre, 10 h.
     expect(sent[0].text).toContain("jusqu'au jeudi 5 novembre, 10:00");
     expect(sent[0].to.email).toMatch(/@example\.com$/);
@@ -166,10 +165,10 @@ describe("R-61 : le contenu du rappel", () => {
     expect(sent[0].text).not.toContain("jusqu'au");
   });
 
-  it("dit « Demain » quand le cron passe la veille", async () => {
+  it("dit « C'est demain » quand le cron passe la veille", async () => {
     await book();
     const { sent } = await run(paris("2026-11-06", "08:00"));
-    expect(sent[0].html).toContain("Demain");
+    expect(sent[0].html).toContain("C&#39;est demain, Thomas.");
   });
 });
 

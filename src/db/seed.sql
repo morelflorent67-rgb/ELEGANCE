@@ -3,7 +3,9 @@
 -- Appliqué par `pnpm db:seed` (local) ou `pnpm db:seed:remote`.
 
 -- Réglages (R-01 à R-07, R-25, R-30, R-52, R-61). Les valeurs par défaut du schéma sont celles du dossier projet.
-INSERT INTO salon_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+-- Le lien d'avis Google est posé avec la ligne (R-64, D-144) : sans lui, aucune invitation à un avis ne part.
+INSERT INTO salon_settings (id, review_url) VALUES (true, 'https://g.page/r/CV_HUH2O58tMEAE/review')
+ON CONFLICT (id) DO NOTHING;
 
 -- Horaires : du mardi (2) au samedi (6), 10 h–12 h et 13 h–19 h. Seulement si aucun horaire n'existe encore.
 INSERT INTO opening_hours (weekday, opens_at, closes_at)

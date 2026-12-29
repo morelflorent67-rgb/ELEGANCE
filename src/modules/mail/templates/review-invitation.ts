@@ -1,14 +1,14 @@
 import { capitalize, formatDay } from "@/lib/format";
 import { SALON } from "@/lib/salon";
 import {
-  COLORS,
   button,
-  escapeHtml,
   layout,
-  type RenderedEmail,
+  links,
   noticeLines,
+  opening,
+  unsubscribe,
   type Recipient,
-  DISPLAY_FONT,
+  type RenderedEmail,
 } from "../layout";
 
 export interface ReviewInvitationData extends Recipient {
@@ -40,30 +40,25 @@ export function renderReviewInvitationEmail(data: ReviewInvitationData): Rendere
   const question = `Comment s'est passé votre rendez-vous avec ${data.staffFirstName} ?`;
   const preheader = `${question} 30 secondes suffisent.`;
   const services = data.items.map((i) => i.name).join(" + ");
-  const lead = `${capitalize(formatDay(data.startsAt))} · ${services}. Votre avis nous aide à progresser et guide les prochains clients.`;
+  const lead = `${capitalize(formatDay(data.startsAt))} · ${services}. Trente secondes suffisent, et votre avis aide les prochains clients à nous choisir.`;
 
-  const bodyHtml = `
-<div style="font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:${COLORS.gold};">Merci de votre visite</div>
-<h1 style="margin:14px 0 0;font-family:${DISPLAY_FONT};font-size:38px;line-height:1.1;font-weight:400;color:${COLORS.ivory};">${escapeHtml(question)}</h1>
-<p style="margin:14px 0 0;font-size:16px;line-height:1.6;font-weight:300;color:${COLORS.ivorySoft};">${escapeHtml(lead)}</p>
-
-<div style="margin-top:28px;">${button("Laisser un avis", data.reviewUrl, "primary")}</div>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:32px;border-top:1px solid ${COLORS.line};"><tr>
-<td style="padding-top:22px;font-size:15px;line-height:1.5;color:${COLORS.ivorySoft};">Déjà envie de revenir ?</td>
-<td align="right" style="padding-top:22px;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;"><a href="${escapeHtml(data.rebookUrl)}" style="color:${COLORS.ivory};text-decoration:none;border-bottom:1px solid ${COLORS.gold};">Reprendre le même RDV</a></td>
-</tr><tr>
-<td style="padding-top:14px;font-size:15px;line-height:1.5;color:${COLORS.ivorySoft};">Autre envie ?</td>
-<td align="right" style="padding-top:14px;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;"><a href="${escapeHtml(data.bookUrl)}" style="color:${COLORS.ivory};text-decoration:none;border-bottom:1px solid ${COLORS.gold};">Prendre un nouveau RDV</a></td>
-</tr></table>
-
-<p style="margin:28px 0 0;font-size:12px;line-height:1.55;color:${COLORS.stone};"><a href="${escapeHtml(data.unsubscribeUrl)}" style="color:${COLORS.ivorySoft};">Ne plus recevoir ces invitations</a></p>`;
+  const bodyHtml = [
+    opening(question, lead),
+    button({ label: "Laisser un avis", href: data.reviewUrl }),
+    `<p style="margin:36px 0 0;font-size:16px;line-height:1.5;">Déjà envie de revenir ?</p>`,
+    links([
+      { label: "Reprendre le même RDV", href: data.rebookUrl },
+      { label: "Prendre un nouveau RDV", href: data.bookUrl },
+    ]).replace("margin:18px", "margin:4px"),
+    unsubscribe({ label: "Ne plus recevoir ces invitations", href: data.unsubscribeUrl }),
+  ].join("\n");
 
   const html = layout({
     title: subject,
     preheader,
     logoUrl: data.logoUrl,
     bodyHtml,
+    photo: { name: "fauteuil", at: "top" },
     originNotice: data.originNotice,
     footerNote: `Vous recevez cet email après votre rendez-vous chez ${SALON.name}.`,
   });
