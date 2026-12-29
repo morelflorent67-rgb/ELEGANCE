@@ -42,6 +42,6 @@ test("D-145 : en mode clair, un RDV pris en ligne est rouge et un RDV du salon e
   await loginTablet(page);
   await page.goto(`/equipe?jour=${day}`);
   await page.getByRole("button", { name: "Passer en mode clair" }).click();
-  await expect(page.locator(".bg-online", { hasText: "Thomas" })).toHaveCSS("background-color", "rgb(194, 47, 43)");
-  await expect(page.locator(".bg-salon", { hasText: "Karim" })).toHaveCSS("background-color", "rgb(31, 85, 150)");
+  await expect(page.locator(".bg-online", { hasText: "Thomas" })).toHaveCSS("background-color", "rgb(227, 19, 27)");
+  await expect(page.locator(".bg-salon", { hasText: "Karim" })).toHaveCSS("background-color", "rgb(10, 92, 245)");
 });
