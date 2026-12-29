@@ -54,20 +54,20 @@ const STATUS_TAG: Partial<
 > = {
   in_progress: { word: "En cours", className: "border-ink bg-ink text-ivory" },
   no_show: { word: "Lapin", className: "border-brick text-brick" },
-  honored: { word: "Honoré", className: "border-line-strong text-ivory-soft" },
+  honored: { word: "Honoré", className: "border-on-past-line text-on-past-muted" },
 };
 
 const blockTag = (appt: PlanningAppointment) => STATUS_TAG[appt.status] ?? null;
 
 // D-68 : chaque RDV est rempli de la couleur de son origine, or en ligne, ivoire au salon (légende dans l'en-tête).
-// Passé et honoré, il garde sa couleur en plus sombre ; un lapin redevient sombre, contour brique et nom barré.
+// Passé et honoré, il garde sa couleur, en plus sombre dans le mode sombre, telle quelle dans le mode clair (D-145) ; un lapin redevient sombre, contour brique et nom barré.
 const SOURCE_FILL: Record<PlanningAppointment["source"], string> = {
   online: "border-online-line bg-online text-on-source",
   salon: "border-salon-line bg-salon text-on-source",
 };
 const SOURCE_FILL_HONORED: Record<PlanningAppointment["source"], string> = {
-  online: "border-online-past-line bg-online-past text-ivory",
-  salon: "border-salon-past-line bg-salon-past text-ivory",
+  online: "border-online-past-line bg-online-past text-on-past",
+  salon: "border-salon-past-line bg-salon-past text-on-past",
 };
 
 function blockTone(appt: PlanningAppointment): { block: string; muted: string } {
@@ -75,7 +75,7 @@ function blockTone(appt: PlanningAppointment): { block: string; muted: string } 
     return { block: "border-brick bg-charcoal text-ivory", muted: "text-stone" };
   }
   if (appt.status === "honored") {
-    return { block: SOURCE_FILL_HONORED[appt.source], muted: "text-ivory-soft" };
+    return { block: SOURCE_FILL_HONORED[appt.source], muted: "text-on-past-muted" };
   }
   return { block: SOURCE_FILL[appt.source], muted: "text-on-source-muted" };
 }

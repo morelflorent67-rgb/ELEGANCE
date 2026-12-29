@@ -39,6 +39,9 @@
   --color-salon-past-line: rgb(239 233 221 / 0.25);
   --color-on-source: #0b0a09;
   --color-on-source-muted: rgb(11 10 9 / 0.75);
+  --color-on-past: #efe9dd;
+  --color-on-past-muted: #c9c3b7;
+  --color-on-past-line: rgb(239 233 221 / 0.28);
   --color-line-subtle: rgb(239 233 221 / 0.12);
   --color-line: rgb(239 233 221 / 0.16);
   --color-line-strong: rgb(239 233 221 / 0.28);
