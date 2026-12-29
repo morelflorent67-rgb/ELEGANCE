@@ -74,6 +74,28 @@ export async function getSlotsForRange(db: Database, input: RangeInput): Promise
   }));
 }
 
+/**
+ * R-113 : quand le coiffeur choisi est complet, les prénoms des autres coiffeurs encore libres, jour par jour
+ * (jours sans personne : absents). Même calcul que « Sans préférence », donc jamais une place qui n'existe pas.
+ */
+export async function otherStaffFreeByDay(
+  db: Database,
+  input: Omit<RangeInput, "correction">,
+): Promise<Map<string, string[]>> {
+  const range = await getSlotsForRange(db, { ...input, staffId: "any" });
+  const services = input.moving
+    ? input.moving.services
+    : (await resolveServices(db, input.serviceIds, input.audience)).rows;
+  const others = (await eligibleStaff(db, services)).filter((s) => s.id !== input.staffId);
+  const free = new Map<string, string[]>();
+  for (const day of range) {
+    const ids = new Set(day.slots.flatMap((slot) => slot.staffIds));
+    const names = others.filter((s) => ids.has(s.id)).map((s) => s.firstName);
+    if (names.length > 0) free.set(day.date, names);
+  }
+  return free;
+}
+
 /** Premier jour qui a au moins un créneau, à partir de `from`, sur `searchDays` jours au plus ; sinon null. */
 export async function getNextAvailableDay(
   db: Database,

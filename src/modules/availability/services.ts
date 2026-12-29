@@ -54,12 +54,12 @@ export async function resolveServices(
 export async function eligibleStaff(
   db: Database,
   rows: ServiceRow[],
-): Promise<{ id: string; sortOrder: number }[]> {
+): Promise<{ id: string; firstName: string; sortOrder: number }[]> {
   const unique = [...new Set(rows.map((s) => s.id))];
   const role = rows[0].performedBy;
 
   const members = await db
-    .select({ id: staff.id, sortOrder: staff.sortOrder })
+    .select({ id: staff.id, firstName: staff.firstName, sortOrder: staff.sortOrder })
     .from(staff)
     .where(and(eq(staff.active, true), eq(staff.role, role)))
     .orderBy(asc(staff.sortOrder), asc(staff.firstName));

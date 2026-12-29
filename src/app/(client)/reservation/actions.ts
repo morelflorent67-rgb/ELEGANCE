@@ -9,7 +9,7 @@ import { formatPrice, formatTime, parisDate } from "@/lib/format";
 import { dayNames } from "@/lib/slot-view";
 import { callerIp } from "@/lib/request-ip";
 import { getAuthDriver } from "@/modules/auth";
-import { getSlotsForRange, loadSettings } from "@/modules/availability";
+import { getSlotsForRange, loadSettings, otherStaffFreeByDay } from "@/modules/availability";
 import {
   createAppointment,
   loadChangeableAppointment,
@@ -51,6 +51,8 @@ export interface DayView {
   /** « closed » : salon fermé (R-01, R-03) ; « full » : ouvert mais plus rien de libre (D-96). */
   state: "open" | "full" | "closed";
   slots: SlotView[];
+  /** Jour complet pour le coiffeur choisi : prénoms des autres coiffeurs encore libres ce jour-là (R-113). */
+  othersFree: string[];
 }
 
 type Failure = {
@@ -64,7 +66,12 @@ function toFailure(error: unknown): Failure {
   return { ok: false, error: "failed" };
 }
 
-const dayView = (date: string, slots: { startsAt: Date }[], closed: boolean): DayView => {
+const dayView = (
+  date: string,
+  slots: { startsAt: Date }[],
+  closed: boolean,
+  othersFree: string[],
+): DayView => {
   const names = dayNames(date);
   return {
     date,
@@ -75,6 +82,7 @@ const dayView = (date: string, slots: { startsAt: Date }[], closed: boolean): Da
     monthLabel: `${names.month} ${names.year}`,
     state: closed ? "closed" : slots.length === 0 ? "full" : "open",
     slots: slots.map((s) => ({ iso: s.startsAt.toISOString(), time: formatTime(s.startsAt) })),
+    othersFree,
   };
 };
 
@@ -131,9 +139,9 @@ export async function fetchDays(input: unknown): Promise<{ ok: true; days: DayVi
     if (!limit.allowed) return { ok: false, error: "rate_limited" };
     const { appointmentId, ...range } = parsed.data;
     const moving = appointmentId ? (await appointmentToMove(appointmentId)).moving : undefined;
-    const days = await getSlotsForRange(db(), {
+    const query = {
       ...range,
-      audience: "online",
+      audience: "online" as const,
       ...(moving
         ? {
             moving: {
@@ -143,8 +151,19 @@ export async function fetchDays(input: unknown): Promise<{ ok: true; days: DayVi
             },
           }
         : {}),
-    });
-    return { ok: true, days: days.map((d) => dayView(d.date, d.slots, d.closed)) };
+    };
+    const days = await getSlotsForRange(db(), query);
+    const isFull = (d: (typeof days)[number]) => !d.closed && d.slots.length === 0;
+    const others =
+      range.staffId !== "any" && days.some(isFull)
+        ? await otherStaffFreeByDay(db(), query)
+        : new Map<string, string[]>();
+    return {
+      ok: true,
+      days: days.map((d) =>
+        dayView(d.date, d.slots, d.closed, isFull(d) ? (others.get(d.date) ?? []) : []),
+      ),
+    };
   } catch (error) {
     return toFailure(error);
   }

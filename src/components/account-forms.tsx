@@ -55,6 +55,10 @@ export function LoginForm({
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
       <FormMessage state={state} />
+      {/* R-114 : les clients repris de l'ancien logiciel ont une fiche, pas de compte. Même texte pour tous. */}
+      <Note>
+        Première réservation ici&nbsp;? Créez votre compte, même si vous êtes déjà client du salon.
+      </Note>
       <Field id={`${idPrefix}-email`} label="Email" error={state.fieldErrors?.email}>
         <input
           id={`${idPrefix}-email`}

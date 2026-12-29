@@ -7,6 +7,7 @@ Ce document permet de reprendre le travail dans une **8 décembre 2026 : app pub
 **29 décembre 2026 : lot 38 (R-111, R-112, D-141 à D-144), fusionné dans `main` (72d73ae) et **déployé le 29 décembre 2026** (`update.sh`, migration 0025 appliquée ; accueil, réservation, tablette 200, `/api/health` ok avec `reviewLink: true`).**
 - **Fait** : échange de RDV commencés ou passés entre coiffeurs (glisser sur un RDV pris, ou « Changer de coiffeur »), sans email ; vers un coiffeur libre, c'est un simple déplacement (R-110) ; mode clair / sombre de la tablette (bouton dans la barre) ; les 9 emails refaits aux couleurs de l'app, en aplats et sans photo (validés par Florent) ; lien d'avis Google posé.
 - **Retour du salon (même soir, D-145)** : en mode clair, RDV en ligne dorés et RDV du salon noirs, passés compris (`src/app/equipe/tablet.css`).
+- **Même soir (R-113, R-114, D-146)** : à la réservation, un coiffeur complet montre qui est encore libre (`otherStaffFreeByDay`) ; la connexion invite les anciens clients sans compte à en créer un. **Site seulement** : l'app ne l'a pas encore.
 - **À vérifier** : les **premières invitations à un avis** partent le 30 décembre à partir de 8 h (une trentaine, visites du 29) : contrôler `email_outbox` (`review_invitation`, `sent`). Regarder un vrai email dans Gmail et sur iPhone : le rendu n'a été vu que dans un navigateur.
 - **Reste** : montrer au salon l'échange et le mode clair sur l'iPad.
 

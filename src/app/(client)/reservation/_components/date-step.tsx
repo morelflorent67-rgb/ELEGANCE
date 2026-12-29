@@ -5,6 +5,7 @@ import { GoldBanner, PhoneIcon, Problem, ghost } from "@/components/client/ui";
 import { formatDuration } from "@/lib/format";
 import { SALON } from "@/lib/salon";
 import { nearestSlots, periodsOf } from "@/lib/slot-view";
+import { joinNames } from "@/modules/vitrine/catalog-view";
 import { fetchDays, fetchToday, type DayView, type SlotView } from "../actions";
 import { WaitlistSheet } from "./waitlist-sheet";
 
@@ -19,6 +20,22 @@ export interface PickedSlot extends SlotView {
 
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
+
+/** « Kaan et Taha ont encore des places ». */
+const othersPhrase = (names: string[]) =>
+  `${joinNames(names)} ${names.length > 1 ? "ont" : "a"} encore des places`;
+
+/** R-113 : un coiffeur complet n'est pas un salon complet, on montre qui est libre et on y mène d'un geste. */
+function OthersFree({ text, onSee }: { text: string; onSee: () => void }) {
+  return (
+    <div className="c-card flex flex-col gap-3 p-4">
+      <p className="text-[14px] leading-[1.55] text-ivory">{text}</p>
+      <button type="button" onClick={onSee} className={ghost}>
+        Voir ces horaires
+      </button>
+    </div>
+  );
+}
 
 /**
  * Étape 3 : « Quand ? ». Une bande de jours qui défile sur tout l'horizon de réservation (D-96, R-06), jours fermés
@@ -101,6 +118,17 @@ export function DateStep({
   })();
   const day = days && dayIndex >= 0 ? days[dayIndex] : null;
   const noneAtAll = !!days && days.every((d) => d.slots.length === 0);
+
+  // R-113 : le coiffeur choisi est complet les premiers jours, mais un collègue est libre plus tôt que le jour affiché.
+  const sooner =
+    days && !chosen && !lost && !selectedIso
+      ? (days.slice(0, dayIndex).find((d) => d.othersFree.length > 0) ?? null)
+      : null;
+  const seeOthers = (date: string) => {
+    setChosen(date);
+    setCascade((n) => n + 1);
+    onTrySansPreference();
+  };
 
   // Le jour choisi reste visible dans la bande.
   useEffect(() => {
@@ -239,6 +267,15 @@ export function DateStep({
             </div>
           </div>
 
+          {sooner ? (
+            <div className="px-6 lg:px-10">
+              <OthersFree
+                text={`${staffLabel} est complet ${sooner.label.toLowerCase()}, mais ${othersPhrase(sooner.othersFree)}.`}
+                onSee={() => seeOthers(sooner.date)}
+              />
+            </div>
+          ) : null}
+
           {day ? (
             <div className={`flex flex-col gap-[18px] px-6 lg:px-10 ${cascade % 2 ? "dB" : "dA"}`}>
               <div className="flex items-baseline justify-between border-b border-[rgb(239_233_221_/_0.12)] pb-3">
@@ -256,8 +293,14 @@ export function DateStep({
                   <p className="text-[14px] leading-[1.55] text-stone">
                     {day.state === "closed"
                       ? "Le salon est fermé ce jour-là. Choisissez un autre jour dans la liste."
-                      : `Tout est réservé ce jour-là${staffId === "any" ? "" : ` avec ${staffLabel}`}. Essayez un autre jour.`}
+                      : `Tout est réservé ce jour-là${staffId === "any" ? "" : ` avec ${staffLabel}`}.${day.othersFree.length ? "" : " Essayez un autre jour."}`}
                   </p>
+                  {day.othersFree.length ? (
+                    <OthersFree
+                      text={`Bonne nouvelle : ${othersPhrase(day.othersFree)} ce jour-là.`}
+                      onSee={() => seeOthers(day.date)}
+                    />
+                  ) : null}
                   {day.state === "full" && !appointmentId ? (
                     <button
                       type="button"

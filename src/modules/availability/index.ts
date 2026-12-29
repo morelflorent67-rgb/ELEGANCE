@@ -1,5 +1,5 @@
 export { getDaySlots } from "./day-slots";
-export { getNextAvailableDay, getSlotsForRange, type DaySlots } from "./range";
+export { getNextAvailableDay, getSlotsForRange, otherStaffFreeByDay, type DaySlots } from "./range";
 export { bookableRangesOn, checkSlot, openRangesOn, pickStaff, slotsForDay } from "./engine";
 export * from "./recurrence";
 export { OCCUPYING_STATUSES, loadSettings, loadSnapshot } from "./load";

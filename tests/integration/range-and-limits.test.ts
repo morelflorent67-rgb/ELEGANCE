@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { getNextAvailableDay, getSlotsForRange } from "../../src/modules/availability";
+import { getNextAvailableDay, getSlotsForRange, otherStaffFreeByDay } from "../../src/modules/availability";
 import { hitRateLimit } from "../../src/modules/security/rate-limit";
 import { COUPE, ENES, NOW, ORHAN, connectTestDb, paris } from "./helpers";
 
@@ -157,5 +157,33 @@ describe("jour fermé ou complet (tablette : « Fermé » et non « Complet »)"
     await t.sql`insert into closure (starts_on, ends_on) values ('2026-11-04', '2026-11-04')`;
     const days = await range({ days: 4 });
     expect(days.map((d) => d.closed)).toEqual([true, false, true, false]); // lundi, mardi, mercredi fermé, jeudi
+  });
+});
+
+describe("R-113 : qui est encore libre quand le coiffeur choisi est complet", () => {
+  const others = () =>
+    otherStaffFreeByDay(t.db, {
+      from: "2026-11-02",
+      days: 3,
+      serviceIds: [COUPE],
+      staffId: ORHAN,
+      audience: "online",
+      now: NOW,
+    });
+  const away = (staffId: string) =>
+    t.sql`insert into absence (staff_id, starts_at, ends_at)
+      values (${staffId}, ${paris("2026-11-03", "00:00")}, ${paris("2026-11-03", "23:59")})`;
+
+  it("donne les prénoms des collègues habilités, jamais celui du coiffeur choisi, rien un jour fermé", async () => {
+    await away(ORHAN);
+    const free = await others();
+    expect(free.has("2026-11-02")).toBe(false); // lundi, fermé
+    expect(free.get("2026-11-03")).toEqual(["Enes"]);
+  });
+
+  it("ne promet rien quand tout le monde est pris", async () => {
+    await away(ORHAN);
+    await away(ENES);
+    expect((await others()).has("2026-11-03")).toBe(false);
   });
 });
