@@ -27,22 +27,31 @@ html[data-tablet-theme="light"]:has(.font-tablet) {
   --color-scrim: rgb(20 37 29 / 0.45);
   --color-bar: rgb(245 243 236 / 0.94);
 
-  /* Blocs du planning : rouge en ligne, bleu au salon (demande du salon, D-145) ; les passés gardent la même couleur vive. */
-  --color-online: #e3131b;
-  --color-online-line: #b80d14;
-  --color-online-past: #e3131b;
-  --color-online-past-line: #b80d14;
-  --color-salon: #0a5cf5;
-  --color-salon-line: #0646c2;
-  --color-salon-past: #0a5cf5;
-  --color-salon-past-line: #0646c2;
+  /* Blocs du planning : doré en ligne, noir au salon (demande du salon, D-145) ; les passés gardent la même couleur. */
+  --color-online: #e6ae3c;
+  --color-online-line: #b98315;
+  --color-online-past: #e6ae3c;
+  --color-online-past-line: #b98315;
+  --color-salon: #0d0d0d;
+  --color-salon-line: #0d0d0d;
+  --color-salon-past: #0d0d0d;
+  --color-salon-past-line: #0d0d0d;
   --color-on-source: #ffffff;
-  --color-on-source-muted: rgb(255 255 255 / 0.95);
+  --color-on-source-muted: rgb(255 255 255 / 0.85);
   --color-on-past: #ffffff;
-  --color-on-past-muted: rgb(255 255 255 / 0.95);
-  --color-on-past-line: rgb(255 255 255 / 0.7);
+  --color-on-past-muted: rgb(255 255 255 / 0.85);
+  --color-on-past-line: rgb(255 255 255 / 0.6);
 
   --tone: 20 37 29;
   --ground: 245 243 236;
   --led-glow: none;
+}
+
+/* Sur le doré, le texte est foncé : le blanc n'y serait pas lisible. */
+html[data-tablet-theme="light"] :is(.bg-online, .bg-online-past) {
+  --color-on-source: #14110a;
+  --color-on-source-muted: rgb(20 17 10 / 0.85);
+  --color-on-past: #14110a;
+  --color-on-past-muted: rgb(20 17 10 / 0.85);
+  --color-on-past-line: rgb(20 17 10 / 0.55);
 }

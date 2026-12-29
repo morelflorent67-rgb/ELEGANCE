@@ -45,7 +45,7 @@ for (const [when, day] of [
   ["à venir", openDay(5)],
   ["passé", pastOpenDay(3)],
 ] as const) {
-  test(`D-145 : en mode clair, un RDV ${when} pris en ligne est rouge, un RDV du salon est bleu`, async ({
+  test(`D-145 : en mode clair, un RDV ${when} pris en ligne est doré, un RDV du salon est noir`, async ({
     page,
   }) => {
     const thomas = await addCustomer("Thomas", "Durand");
@@ -66,11 +66,11 @@ for (const [when, day] of [
     await page.getByRole("button", { name: "Passer en mode clair" }).click();
     await expect(page.locator("[class*=bg-online]", { hasText: "Thomas" })).toHaveCSS(
       "background-color",
-      "rgb(227, 19, 27)",
+      "rgb(230, 174, 60)",
     );
     await expect(page.locator("[class*=bg-salon]", { hasText: "Karim" })).toHaveCSS(
       "background-color",
-      "rgb(10, 92, 245)",
+      "rgb(13, 13, 13)",
     );
   });
 }
