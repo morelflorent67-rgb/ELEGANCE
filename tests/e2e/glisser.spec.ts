@@ -224,6 +224,29 @@ test.describe("R-110 : corriger l'heure d'un RDV passé", () => {
     await expect(block(page, "14:00", "Enes")).toBeVisible();
   });
 
+  for (const way of ["en le glissant", "par « Changer de coiffeur »"]) {
+    test(`un RDV passé se donne à un coiffeur libre à la même heure, ${way}, sans email`, async ({ page }) => {
+      const { day, id } = await setupPast(page);
+      const [enes] = await sql`select id from staff where first_name = 'Enes'`;
+      if (way === "en le glissant") {
+        await page.goto(`/equipe?jour=${day}`);
+        await mouseDrag(page, block(page, "10:00", "Orhan"), { staff: "Enes", minutesLater: 0 }, false);
+        await page.mouse.up();
+      } else {
+        await page.goto(`/equipe?jour=${day}&rdv=${id}`);
+        const fiche = page.getByRole("complementary");
+        await fiche.getByRole("button", { name: "Changer de coiffeur" }).click();
+        await fiche.getByRole("button", { name: /^Enes/ }).filter({ hasText: "Libre à 10:00" }).click();
+      }
+      const dialog = page.getByRole("dialog", { name: "Confirmer le déplacement" });
+      await expect(dialog).not.toContainText("Échanger");
+      await dialog.getByRole("button", { name: "Corriger", exact: true }).click();
+      await expect.poll(async () => (await startOf(id)).staff_id).toBe(enes.id);
+      expect((await startOf(id)).starts_at.toISOString()).toBe(new Date(parisIso(day, "10:00")).toISOString());
+      expect(await sql`select 1 from email_outbox where type = 'modification'`).toHaveLength(0);
+    });
+  }
+
   test("« Déplacer » dans la fiche propose les créneaux passés et corrige sans email", async ({ page }) => {
     const { day, id } = await setupPast(page);
     await page.goto(`/equipe?jour=${day}&rdv=${id}`);

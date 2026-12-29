@@ -1,18 +1,15 @@
 import { capitalize, formatDay, formatDuration, formatPrice, formatTime } from "@/lib/format";
 import { SALON, salonAddressLine, salonMapsUrl } from "@/lib/salon";
 import {
-  COLORS,
   NO_ACCOUNT_TEXT,
-  details,
-  escapeHtml,
   layout,
   links,
-  manageButton,
+  manageAction,
   manageLine,
   note,
   noticeLines,
   opening,
-  rows,
+  ticket,
   withoutAccount,
   type Recipient,
   type RenderedEmail,
@@ -67,17 +64,17 @@ export function renderSeriesConfirmationEmail(data: SeriesConfirmationData): Ren
 
   const bodyHtml = [
     opening(greeting, intro),
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:40px;border-top:3px solid ${COLORS.ink};"><tr><td style="padding:20px 0;font-size:24px;line-height:1.3;font-weight:700;letter-spacing:-0.02em;color:${COLORS.ink};">${escapeHtml(data.ruleLabel)}<div style="padding-top:6px;font-size:16px;line-height:1.5;font-weight:400;letter-spacing:0;color:${COLORS.muted};">${escapeHtml(services)}</div></td></tr></table>`,
-    rows(
-      data.dates.map((d) => ({
+    ticket({
+      title: data.ruleLabel,
+      lines: [data.forName && `Pour ${data.forName}`, services],
+      rows: data.dates.map((d) => ({
         left: `${capitalize(formatDay(d.startsAt))} · ${formatTime(d.startsAt)}`,
-        right: `avec ${d.staffFirstName}`,
+        right: d.staffFirstName,
       })),
-    ),
-    details([data.forName && `Pour ${data.forName}`, "Paiement sur place, à chaque rendez-vous"]),
-    manageButton(data, data.manageUrl),
+      action: manageAction(data, data.manageUrl),
+    }),
     links([{ label: "Ajouter à l'agenda", href: data.calendarUrl }]),
-    note(`${changeText} Un rappel vous est envoyé avant chaque rendez-vous.`),
+    note(`${changeText} Un rappel vous est envoyé avant chaque rendez-vous. Paiement sur place.`),
   ].join("\n");
 
   const html = layout({

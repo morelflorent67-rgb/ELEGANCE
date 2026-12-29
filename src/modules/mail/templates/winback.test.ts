@@ -21,7 +21,7 @@ describe("email « Nous serions ravis de vous revoir » (D-74)", () => {
     expect(email.html).toContain("Nous serions ravis de vous revoir.");
     expect(email.html).toContain("votre dernière visite remonte au samedi 5 septembre");
     expect(email.html).toContain("Coupe &amp; taille de barbe");
-    expect(readable(email.html)).toContain("28 € Samedi 5 septembre · avec Orhan");
+    expect(readable(email.html)).toContain("Avec Orhan · 28 € Samedi 5 septembre");
   });
 
   it("a un seul bouton « Réserver à nouveau » et le lien « Reprendre le même RDV », sans horaires proposés", () => {

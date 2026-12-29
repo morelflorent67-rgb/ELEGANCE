@@ -8,13 +8,12 @@ import {
 } from "@/lib/format";
 import { SALON } from "@/lib/salon";
 import {
-  COLORS,
   button,
-  escapeHtml,
   layout,
   note,
   noticeLines,
   opening,
+  ticket,
   type Recipient,
   type RenderedEmail,
 } from "../layout";
@@ -60,20 +59,20 @@ export function renderCancellationEmail(data: CancellationData): RenderedEmail {
   const duration = formatDuration(data.items.reduce((sum, i) => sum + i.durationMin, 0));
   const groupLine = (d: { startsAt: Date; staffFirstName: string }) =>
     `${capitalize(formatDay(d.startsAt))} · ${formatTime(d.startsAt)} · avec ${d.staffFirstName}`;
-  const cancelled = (
-    group
-      ? [
-          `${data.items.map((i) => i.name).join(" + ")} · ${formatPrice(total)}`,
-          ...group.map(groupLine),
-        ]
-      : [when, summary]
-  )
-    .map((line, index) => (group && index === 0 ? escapeHtml(line) : `<s>${escapeHtml(line)}</s>`))
-    .join("<br>");
-
   const bodyHtml = [
     opening(group ? "Vos rendez-vous sont annulés." : "Votre rendez-vous est annulé.", intro),
-    `<div style="margin-top:36px;padding:18px 0;border-top:1px solid ${COLORS.line};border-bottom:1px solid ${COLORS.line};font-size:17px;line-height:1.7;color:${COLORS.muted};">${cancelled}</div>`,
+    group
+      ? ticket({
+          off: true,
+          title: `${data.items.map((i) => i.name).join(" + ")} · ${formatPrice(total)}`,
+          lines: group.map(groupLine),
+        })
+      : ticket({
+          off: true,
+          head: capitalize(formatDayWithYear(data.startsAt)),
+          time: formatTime(data.startsAt),
+          lines: [summary],
+        }),
     button({ label: "Reprendre rendez-vous", href: data.bookUrl }),
     note(notYou),
   ].join("\n");

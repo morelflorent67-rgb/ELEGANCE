@@ -12,13 +12,13 @@ import {
   details,
   layout,
   links,
-  manageButton,
+  manageAction,
   manageLine,
   note,
   noticeLines,
   opening,
   rows,
-  slot,
+  ticket,
   withoutAccount,
   type Recipient,
   type RenderedEmail,
@@ -64,7 +64,12 @@ export function renderConfirmationEmail(data: ConfirmationData): RenderedEmail {
 
   const bodyHtml = [
     opening(greeting, "C'est réservé. On s'occupe du reste."),
-    slot(time, day),
+    ticket({
+      head: day,
+      time,
+      lines: [data.forName && `Pour ${data.forName}`, `avec ${data.staffFirstName}`],
+      action: manageAction(data, data.manageUrl),
+    }),
     rows([
       ...data.items.map((item) => ({
         left: `${item.name} · ${formatDuration(item.durationMin)}`,
@@ -80,12 +85,7 @@ export function renderConfirmationEmail(data: ConfirmationData): RenderedEmail {
           ]
         : []),
     ]),
-    details([
-      data.forName && `Pour ${data.forName}`,
-      `avec ${data.staffFirstName}`,
-      "Paiement sur place",
-    ]),
-    manageButton(data, data.manageUrl),
+    details("Paiement sur place"),
     links([{ label: "Ajouter à l'agenda", href: data.calendarUrl }]),
     note(changeText),
   ].join("\n");
@@ -95,7 +95,6 @@ export function renderConfirmationEmail(data: ConfirmationData): RenderedEmail {
     preheader,
     logoUrl: data.logoUrl,
     bodyHtml,
-    photo: { name: "salon", at: "bottom" },
     originNotice: data.originNotice,
     footerNote: `Vous recevez cet email suite à votre réservation chez ${SALON.name}.`,
   });

@@ -1,22 +1,28 @@
 import { SALON, salonAddressLine, salonMapsUrl } from "@/lib/salon";
 
-// Gabarit commun des emails (lot 38, D-143, remplace la charte vert et or de D-129) : la papeterie d'un salon. Papier
-// ivoire, encre vert profond, une seule graisse forte, l'heure du rendez-vous en très grand, une seule action pleine, et
-// les vraies photos du salon. Ni carte, ni dégradé, ni petites capitales espacées.
-// Tableaux HTML (les messageries ignorent flex et grid), 600 px. Les polices sont celles de l'appareil : ce que nous
-// voyons à l'essai est ce que le client reçoit. Les couleurs sont répétées en attribut bgcolor pour Outlook.
+// Gabarit commun des emails (lot 38, D-143) : les couleurs de l'app (vert profond, or, ivoire) en aplats francs. L'or ne
+// sert qu'à une chose par email, le « ticket » : le rendez-vous et son bouton. Pas de photo, de feuillage, de dégradé,
+// de cadre fin ni de petites capitales espacées (demande du client).
+// Tableaux HTML (les messageries ignorent flex et grid), 600 px. Les polices sont celles de l'appareil. Les couleurs sont
+// répétées en attribut bgcolor pour Outlook.
 
 export const COLORS = {
-  paper: "#f5f2ea",
-  ink: "#10261c",
-  text: "#33453c",
-  muted: "#5d6b63",
-  line: "#d5d2c5",
-  /** Cuir des banquettes : l'échéance d'une place gardée, rien d'autre. */
-  leather: "#9a4520",
+  /** Fond, le vert le plus profond de l'app (`ink`). */
+  ground: "#01180f",
+  /** Vert relevé de l'app (`graphite`) : le ticket éteint d'un rendez-vous annulé. */
+  raised: "#053021",
+  gold: "#e3b25c",
+  /** Texte sur l'or. */
+  onGold: "#01180f",
+  onGoldSoft: "#3b3312",
+  ivory: "#efe9dd",
+  text: "#c9c3b7",
+  muted: "#a8a297",
+  line: "#1f3a2d",
 } as const;
 
-export const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+export const FONT =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 export function escapeHtml(text: string): string {
   return text
@@ -75,49 +81,87 @@ export interface Link {
   href: string;
 }
 
-const anchor = (link: Link, color: string = COLORS.ink) =>
-  `<a href="${escapeHtml(link.href)}" style="color:${color};text-decoration:underline;text-underline-offset:3px;">${escapeHtml(link.label)}</a>`;
+const anchor = (link: Link, color: string = COLORS.ivory) =>
+  `<a href="${escapeHtml(link.href)}" style="color:${color};text-decoration:underline;text-decoration-color:${COLORS.gold};text-underline-offset:4px;">${escapeHtml(link.label)}</a>`;
 
 /** Titre et phrase d'ouverture. */
 export function opening(title: string, lead?: string): string {
-  return `<h1 class="h1" style="margin:0;font-family:${FONT};font-size:44px;line-height:1.06;font-weight:700;letter-spacing:-0.035em;color:${COLORS.ink};">${escapeHtml(title)}</h1>${
+  return `<h1 class="h1" style="margin:0;font-family:${FONT};font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-0.03em;color:${COLORS.ivory};">${tidy(escapeHtml(title))}</h1>${
     lead
-      ? `<p style="margin:16px 0 0;font-size:18px;line-height:1.5;color:${COLORS.text};">${escapeHtml(lead)}</p>`
+      ? `<p style="margin:14px 0 0;font-size:18px;line-height:1.5;color:${COLORS.text};">${tidy(escapeHtml(lead))}</p>`
       : ""
   }`;
 }
 
-/** Le créneau, en très grand : l'heure à gauche, « Samedi / 24 octobre 2026 » à droite, sous un trait plein. */
-export function slot(time: string, day: string): string {
-  const [weekday, ...date] = day.split(" ");
-  return `<table ${TABLE} style="margin-top:40px;border-top:3px solid ${COLORS.ink};"><tr>
-<td valign="bottom" class="time" style="padding:22px 0 20px;font-family:${FONT};font-size:92px;line-height:0.86;font-weight:700;letter-spacing:-0.055em;color:${COLORS.ink};white-space:nowrap;">${escapeHtml(time)}</td>
-<td valign="bottom" align="right" class="day" style="padding:22px 0 20px 12px;font-family:${FONT};font-size:20px;line-height:1.25;color:${COLORS.ink};"><strong>${escapeHtml(weekday)}</strong><br>${escapeHtml(date.join(" "))}</td>
-</tr></table>`;
+/**
+ * Le ticket : l'aplat or qui porte l'essentiel et l'action. `time` pour un créneau (l'heure en très grand), `title`
+ * sinon. `off` : ticket éteint, texte barré, sans action (rendez-vous annulé).
+ */
+export function ticket(input: {
+  head?: string;
+  time?: string;
+  title?: string;
+  lines?: (string | null | undefined | false)[];
+  /** Dates d'une série, dans le ticket. */
+  rows?: { left: string; right: string }[];
+  action?: Link;
+  off?: boolean;
+}): string {
+  const { head, time, title, action, off } = input;
+  const ground = off ? COLORS.raised : COLORS.gold;
+  const strong = off ? COLORS.muted : COLORS.onGold;
+  const soft = off ? COLORS.muted : COLORS.onGoldSoft;
+  const mark = (html: string) => (off ? `<s>${html}</s>` : html);
+  const parts = [
+    head &&
+      `<div style="font-size:20px;line-height:1.3;font-weight:700;color:${strong};">${mark(escapeHtml(head))}</div>`,
+    time &&
+      `<div class="time" style="margin:${head ? "14px" : "0"} 0 18px -5px;font-size:104px;line-height:0.86;font-weight:700;letter-spacing:-0.04em;color:${strong};">${mark(escapeHtml(time))}</div>`,
+    title &&
+      `<div style="font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;color:${strong};">${mark(escapeHtml(title))}</div>`,
+    ...keptLines(input.lines ?? []).map(
+      (line) =>
+        `<div style="padding-top:4px;font-size:17px;line-height:1.45;color:${soft};">${mark(escapeHtml(line))}</div>`,
+    ),
+    input.rows &&
+      `<div style="height:18px;line-height:18px;font-size:1px;">&nbsp;</div>${twoColumns(input.rows, off ? COLORS.line : "#c5974a", strong)}`,
+    action &&
+      `<table ${TABLE} style="margin-top:26px;"><tr><td align="center" bgcolor="${COLORS.onGold}" style="background:${COLORS.onGold};border-radius:10px;"><a href="${escapeHtml(action.href)}" style="display:block;padding:19px 12px;font-family:${FONT};font-size:17px;line-height:1.2;font-weight:700;text-decoration:none;color:${COLORS.ivory};">${escapeHtml(action.label)}</a></td></tr></table>`,
+  ];
+  return `<table ${TABLE} style="margin-top:32px;"><tr><td class="ticket" bgcolor="${ground}" style="background:${ground};border-radius:16px;padding:30px 32px 32px;font-family:${FONT};">${parts.filter(Boolean).join("\n")}</td></tr></table>`;
 }
 
+const keptLines = (lines: (string | null | undefined | false)[]) =>
+  lines
+    .filter((line): line is string => !!line)
+    .map((line, index) => (index === 0 ? line.charAt(0).toUpperCase() + line.slice(1) : line));
+
 /** Lignes à deux colonnes séparées par un filet : prestations et prix, dates d'une série. */
-export function rows(lines: { left: string; right: string; strong?: boolean }[]): string {
-  const cell = `padding:15px 0;border-top:1px solid ${COLORS.line};font-family:${FONT};font-size:17px;line-height:1.35;color:${COLORS.ink};`;
+function twoColumns(
+  lines: { left: string; right: string; strong?: boolean }[],
+  rule: string,
+  color: string,
+): string {
   return `<table ${TABLE}>${lines
-    .map((line) => {
-      const weight = line.strong ? "font-weight:700;" : "";
-      return `<tr><td valign="top" style="${cell}${weight}">${escapeHtml(line.left)}</td><td valign="top" align="right" style="${cell}${weight}padding-left:16px;white-space:nowrap;">${escapeHtml(line.right)}</td></tr>`;
+    .map((line, index) => {
+      const cell = `padding:14px 0;${index === 0 ? "" : `border-top:1px solid ${rule};`}font-family:${FONT};font-size:17px;line-height:1.35;color:${color};${line.strong ? "font-weight:700;" : ""}`;
+      return `<tr><td valign="top" style="${cell}">${escapeHtml(line.left)}</td><td valign="top" align="right" style="${cell}padding-left:16px;white-space:nowrap;">${escapeHtml(line.right)}</td></tr>`;
     })
     .join("")}</table>`;
 }
 
-/** Précisions sous les lignes : « Pour Lina », « avec Orhan », « Paiement sur place ». */
-export function details(lines: (string | null | undefined | false)[]): string {
-  const kept = lines
-    .filter((line): line is string => !!line)
-    .map((line, index) => (index === 0 ? line.charAt(0).toUpperCase() + line.slice(1) : line));
-  return `<p style="margin:0;padding:15px 0 0;border-top:1px solid ${COLORS.line};font-size:16px;line-height:1.55;color:${COLORS.muted};">${kept.map(escapeHtml).join("<br>")}</p>`;
+/** Les prestations et leurs prix, sous le ticket. */
+export const rows = (lines: { left: string; right: string; strong?: boolean }[]): string =>
+  `<div style="height:18px;line-height:18px;font-size:1px;">&nbsp;</div>${twoColumns(lines, COLORS.line, COLORS.ivory)}`;
+
+/** Précision sous les lignes : « Paiement sur place ». */
+export function details(text: string): string {
+  return `<p style="margin:0;padding:14px 0 0;border-top:1px solid ${COLORS.line};font-size:16px;line-height:1.55;color:${COLORS.muted};">${escapeHtml(text)}</p>`;
 }
 
-/** L'action de l'email : une seule par message. */
+/** Bouton or, seul sur le fond vert : pour un email sans ticket or (annulation, mot de passe). */
 export function button(link: Link): string {
-  return `<table ${TABLE} style="margin-top:32px;"><tr><td align="center" bgcolor="${COLORS.ink}" style="background:${COLORS.ink};border-radius:3px;"><a href="${escapeHtml(link.href)}" style="display:block;padding:20px 16px;font-family:${FONT};font-size:17px;line-height:1.2;font-weight:700;text-decoration:none;color:${COLORS.paper};">${escapeHtml(link.label)}</a></td></tr></table>`;
+  return `<table ${TABLE} style="margin-top:28px;"><tr><td align="center" bgcolor="${COLORS.gold}" style="background:${COLORS.gold};border-radius:10px;"><a href="${escapeHtml(link.href)}" style="display:block;padding:20px 12px;font-family:${FONT};font-size:17px;line-height:1.2;font-weight:700;text-decoration:none;color:${COLORS.onGold};">${escapeHtml(link.label)}</a></td></tr></table>`;
 }
 
 /** Les actions secondaires, en liens sous le bouton, un par ligne. */
@@ -127,16 +171,18 @@ export function links(list: Link[]): string {
     .join("<br>")}</p>`;
 }
 
-/** Le numéro du salon ne se coupe jamais en fin de ligne. */
-const keepPhone = (html: string) =>
-  html.replaceAll(
-    SALON.phoneDisplay,
-    `<span style="white-space:nowrap;">${SALON.phoneDisplay}</span>`,
-  );
+/** Typographie : ni le numéro du salon, ni « : », « ? » ou « ! » ne se retrouvent coupés en début de ligne. */
+const tidy = (html: string) =>
+  html
+    .replace(/ ([:?!])/g, "&nbsp;$1")
+    .replaceAll(
+      SALON.phoneDisplay,
+      `<span style="white-space:nowrap;">${SALON.phoneDisplay}</span>`,
+    );
 
 /** Paragraphe courant. */
 export function note(text: string): string {
-  return `<p style="margin:28px 0 0;font-size:16px;line-height:1.6;color:${COLORS.text};">${keepPhone(escapeHtml(text))}</p>`;
+  return `<p style="margin:28px 0 0;font-size:16px;line-height:1.6;color:${COLORS.text};">${tidy(escapeHtml(text))}</p>`;
 }
 
 /** Lien discret de désinscription. */
@@ -145,67 +191,54 @@ export function unsubscribe(link: Link): string {
 }
 
 /** « Gérer mon rendez-vous », ou « Créer mon compte » pour une fiche sans compte (D-81). */
-export function manageButton(recipient: Recipient, manageUrl: string): string {
+export function manageAction(recipient: Recipient, manageUrl: string): Link {
   return withoutAccount(recipient)
-    ? button({ label: "Créer mon compte", href: recipient.signupUrl! })
-    : button({ label: "Gérer mon rendez-vous", href: manageUrl });
+    ? { label: "Créer mon compte", href: recipient.signupUrl! }
+    : { label: "Gérer mon rendez-vous", href: manageUrl };
 }
-
-/** Photos du salon, 1200 × 560, dans `public/email` (`scripts/make-email-images.mjs`). */
-const PHOTOS = {
-  salon: { file: "salon.jpg", alt: "Les fauteuils du salon sous le plafond lumineux" },
-  fauteuil: { file: "fauteuil.jpg", alt: "Un fauteuil du salon devant le mur végétal" },
-} as const;
 
 // ------------------------------------------------------------------------------------------------ gabarit
 
 export function layout(input: {
   title: string;
   preheader: string;
-  /** Adresse du logo ; les photos sont dans le même dossier. */
   logoUrl: string;
   bodyHtml: string;
   footerNote: string;
-  /** Photo pleine largeur : avant le texte (`top`) ou au-dessus de l'adresse (`bottom`). */
-  photo?: { name: keyof typeof PHOTOS; at: "top" | "bottom" };
   /** D-78 : la mention d'origine de l'adresse, en pied d'email. */
   originNotice?: boolean;
 }): string {
-  const { title, preheader, logoUrl, bodyHtml, footerNote, originNotice, photo } = input;
-  const picture = (at: "top" | "bottom") =>
-    photo?.at === at
-      ? `<tr><td style="line-height:0;font-size:0;"><img src="${escapeHtml(new URL(PHOTOS[photo.name].file, logoUrl).href)}" width="600" height="280" alt="${escapeHtml(PHOTOS[photo.name].alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>\n`
-      : "";
+  const { title, preheader, logoUrl, bodyHtml, footerNote, originNotice } = input;
   const small = `font-size:14px;line-height:1.55;color:${COLORS.muted};`;
   return `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light only">
-<meta name="supported-color-schemes" content="light only">
+<meta name="color-scheme" content="dark only">
+<meta name="supported-color-schemes" content="dark only">
 <title>${escapeHtml(title)}</title>
 <style>
-:root { color-scheme: light only; supported-color-schemes: light only; }
+:root { color-scheme: dark only; supported-color-schemes: dark only; }
 @media (max-width: 480px) {
   .pad { padding-left: 24px !important; padding-right: 24px !important; }
-  .h1 { font-size: 36px !important; }
-  .time { font-size: 68px !important; }
-  .day { font-size: 17px !important; }
+  .h1 { font-size: 34px !important; }
+  .time { font-size: 88px !important; }
+  .ticket { padding: 26px 24px 24px !important; }
 }
 </style>
 </head>
-<body style="margin:0;padding:0;background:${COLORS.paper};-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${COLORS.paper};">${escapeHtml(preheader)}${"&#847;&zwnj;&nbsp;".repeat(60)}</div>
-<table ${TABLE} bgcolor="${COLORS.paper}" style="background:${COLORS.paper};">
+<body style="margin:0;padding:0;background:${COLORS.ground};-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${COLORS.ground};">${escapeHtml(preheader)}${"&#847;&zwnj;&nbsp;".repeat(60)}</div>
+<table ${TABLE} bgcolor="${COLORS.ground}" style="background:${COLORS.ground};">
 <tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.paper}" style="width:100%;max-width:600px;background:${COLORS.paper};text-align:left;">
-<tr><td class="pad" style="padding:40px 40px 36px;line-height:0;"><img src="${escapeHtml(logoUrl)}" width="176" height="36" alt="${escapeHtml(SALON.name)}" style="display:block;width:176px;height:36px;border:0;font-family:${FONT};font-size:18px;font-weight:700;line-height:36px;color:${COLORS.ink};"></td></tr>
-${picture("top")}<tr><td class="pad" style="padding:${photo?.at === "top" ? "40px" : "20px"} 40px 52px;font-family:${FONT};color:${COLORS.text};">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.ground}" style="width:100%;max-width:600px;background:${COLORS.ground};text-align:left;">
+<tr><td class="pad" style="padding:40px 40px 36px;line-height:0;"><img src="${escapeHtml(logoUrl)}" width="176" height="36" alt="${escapeHtml(SALON.name)}" style="display:block;width:176px;height:36px;border:0;font-family:${FONT};font-size:18px;font-weight:700;line-height:36px;color:${COLORS.ivory};"></td></tr>
+<tr><td class="pad" style="padding:12px 40px 48px;font-family:${FONT};color:${COLORS.text};">
 ${bodyHtml}
 </td></tr>
-${picture("bottom")}<tr><td class="pad" style="padding:32px 40px 48px;font-family:${FONT};${photo?.at === "bottom" ? "" : `border-top:1px solid ${COLORS.line};`}">
-<p style="margin:0;font-size:16px;line-height:1.55;color:${COLORS.ink};"><strong>${escapeHtml(SALON.name)}</strong><br>${escapeHtml(salonAddressLine)}<br>${anchor({ label: "Itinéraire", href: salonMapsUrl })}<span style="color:#a9aea4;">&nbsp;&nbsp;·&nbsp; </span>${anchor({ label: SALON.phoneDisplay, href: SALON.phoneHref })}<span style="color:#a9aea4;">&nbsp;&nbsp;·&nbsp; </span>${anchor({ label: "Instagram", href: SALON.instagram })}</p>
+<tr><td class="pad" style="padding:0 40px 48px;font-family:${FONT};">
+<p style="margin:0;padding-top:28px;border-top:1px solid ${COLORS.line};font-size:16px;line-height:1.65;color:${COLORS.text};"><strong style="color:${COLORS.ivory};">${escapeHtml(SALON.name)}</strong><br>${escapeHtml(salonAddressLine)}<br>${anchor({ label: "Itinéraire", href: salonMapsUrl })}<span style="color:#5d6b63;">&nbsp;&nbsp;·&nbsp; </span>${anchor({ label: SALON.phoneDisplay, href: SALON.phoneHref })}<span style="color:#5d6b63;">&nbsp;&nbsp;·&nbsp; </span>${anchor({ label: "Instagram", href: SALON.instagram })}</p>
 <p style="margin:20px 0 0;${small}">${escapeHtml(footerNote)}</p>${
     originNotice ? `\n<p style="margin:12px 0 0;${small}">${escapeHtml(ORIGIN_NOTICE)}</p>` : ""
   }

@@ -14,13 +14,13 @@ import {
   escapeHtml,
   layout,
   links,
-  manageButton,
+  manageAction,
   manageLine,
   note,
   noticeLines,
   opening,
   rows,
-  slot,
+  ticket,
   withoutAccount,
   type Recipient,
   type RenderedEmail,
@@ -91,7 +91,12 @@ export function renderModificationEmail(data: ModificationData): RenderedEmail {
   const bodyHtml = [
     opening(greeting, lead),
     `<p style="margin:28px 0 0;font-size:16px;line-height:1.5;color:${COLORS.muted};">Avant : <s>${escapeHtml(previous)}</s></p>`,
-    slot(time, day),
+    ticket({
+      head: day,
+      time,
+      lines: [data.forName && `Pour ${data.forName}`, `avec ${data.staffFirstName}`],
+      action: manageAction(data, data.manageUrl),
+    }),
     rows([
       ...data.items.map((item) => ({
         left: `${item.name} · ${formatDuration(item.durationMin)}`,
@@ -107,12 +112,7 @@ export function renderModificationEmail(data: ModificationData): RenderedEmail {
           ]
         : []),
     ]),
-    details([
-      data.forName && `Pour ${data.forName}`,
-      `avec ${data.staffFirstName}`,
-      "Paiement sur place",
-    ]),
-    manageButton(data, data.manageUrl),
+    details("Paiement sur place"),
     links([{ label: "Mettre à jour l'agenda", href: data.calendarUrl }]),
     note(changeText),
   ].join("\n");

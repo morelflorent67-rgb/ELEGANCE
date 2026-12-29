@@ -23,7 +23,7 @@ describe("R-60 : email de confirmation", () => {
     expect(email.subject).toBe("Votre rendez-vous du samedi 24 octobre est confirmé");
     expect(email.preheader).toBe("10:00 · Coupe & taille de barbe avec Orhan");
     expect(email.html).toContain("À samedi, Thomas.");
-    expect(readable(email.html)).toContain("10:00 Samedi 24 octobre 2026");
+    expect(readable(email.html)).toContain("Samedi 24 octobre 2026 10:00 Avec Orhan");
     expect(email.html).toContain("10:00");
     expect(email.html).toContain("Coupe &amp; taille de barbe · 30 min");
     expect(email.html).toContain("28 €");
@@ -80,18 +80,13 @@ describe("R-60 : email de confirmation", () => {
     expect(renderConfirmationEmail({ ...base, firstName: null }).html).toContain("À samedi.");
   });
 
-  it("affiche le logo et la photo du salon, servis par le site, sur un papier clair déclaré (D-143)", () => {
+  it("suit les couleurs de l'app, en aplats : vert profond, ticket or, logo seul en image (D-143)", () => {
     const { html } = renderConfirmationEmail(base);
+    expect(html).toContain('<meta name="color-scheme" content="dark only">');
+    expect(html).toContain('bgcolor="#01180f"');
+    expect(html.match(/bgcolor="#e3b25c"/g)).toHaveLength(1);
+    expect(html.match(/<img /g)).toHaveLength(1);
     expect(html).toContain('src="https://exemple.fr/email/logo.png"');
-    expect(html).toContain('src="https://exemple.fr/email/salon.jpg"');
-    expect(html).toContain('alt="Les fauteuils du salon sous le plafond lumineux"');
-    expect(html).toContain('<meta name="color-scheme" content="light only">');
-    expect(html).toContain('bgcolor="#f5f2ea"');
-  });
-
-  it("n'a qu'une action pleine, et ni dégradé ni carte (D-143)", () => {
-    const { html } = renderConfirmationEmail(base);
-    expect(html.match(/bgcolor="#10261c"/g)).toHaveLength(1);
     expect(html).not.toMatch(/gradient|box-shadow|text-transform/);
   });
 });

@@ -23,7 +23,7 @@ describe("email de rappel (R-61)", () => {
     expect(email.preheader).toBe("Modifiable en ligne jusqu'à jeudi 10:00");
     expect(email.html).toContain("Dans 3 jours, Thomas.");
     expect(email.html).toContain("On vous attend samedi au salon.");
-    expect(readable(email.html)).toContain("10:00 Samedi 24 octobre 2026");
+    expect(readable(email.html)).toContain("Samedi 24 octobre 2026 10:00");
     expect(email.html).toContain("10:00");
     expect(email.html).toContain("Coupe &amp; taille de barbe · 30 min");
     expect(email.html).toContain("28 €");
@@ -94,7 +94,7 @@ describe("D-81 : rappel d'une fiche sans compte", () => {
     expect(email.html).not.toContain("Gérer mon rendez-vous");
     expect(email.text).toContain("Pour tout changement, appelez le salon : 03 88 97 74 68.");
     expect(email.text).not.toContain("Modifiez ou annulez en ligne");
-    expect(email.html).toContain("Pour Lina<br>avec Orhan");
+    expect(readable(email.html)).toContain("Pour Lina avec Orhan");
   });
 
   it("D-78 : la mention d'origine de l'adresse n'apparaît que lorsqu'elle est due", () => {

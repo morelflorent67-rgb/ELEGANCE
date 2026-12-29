@@ -18,7 +18,7 @@ describe("email d'annulation (R-30)", () => {
     expect(email.preheader).toBe("Envie d'un autre créneau ? Réservez en quelques secondes.");
     expect(email.html).toContain("Votre rendez-vous est annulé.");
     expect(email.html).toContain("Merci de nous avoir prévenus, Thomas");
-    expect(email.html).toContain("Samedi 24 octobre 2026 · 10:00");
+    expect(readable(email.html)).toContain("Samedi 24 octobre 2026 10:00");
     expect(email.html).toContain("Coupe &amp; taille de barbe · 28 € · avec Orhan");
     expect(email.html).toContain("Reprendre rendez-vous");
     expect(email.html).toContain('href="https://exemple.fr/reservation"');
@@ -26,7 +26,7 @@ describe("email d'annulation (R-30)", () => {
   });
 
   it("se lit sans prénom et protège le HTML", () => {
-    expect(renderCancellationEmail({ ...base, firstName: null }).html).toContain(
+    expect(readable(renderCancellationEmail({ ...base, firstName: null }).html)).toContain(
       "Merci de nous avoir prévenus : le créneau",
     );
     const { html } = renderCancellationEmail({ ...base, firstName: "<b>x</b>" });
@@ -72,7 +72,7 @@ describe("email d'annulation décidée par le salon (R-33, R-63, D-52)", () => {
   it("garde l'objet, le créneau et le lien pour reprendre rendez-vous", () => {
     const email = renderCancellationEmail(salon);
     expect(email.subject).toBe("Votre rendez-vous du samedi 24 octobre est annulé");
-    expect(email.html).toContain("Samedi 24 octobre 2026 · 10:00");
+    expect(readable(email.html)).toContain("Samedi 24 octobre 2026 10:00");
     expect(email.html).toContain('href="https://exemple.fr/reservation"');
   });
 });

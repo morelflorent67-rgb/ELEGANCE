@@ -5,5 +5,6 @@ export const readable = (html: string): string =>
     .replace(/<br>|<\/(td|p|h1|div|tr)>/g, " ")
     .replace(/<[^>]+>/g, "")
     .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");

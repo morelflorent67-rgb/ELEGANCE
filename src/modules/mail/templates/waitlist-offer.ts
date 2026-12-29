@@ -2,15 +2,13 @@ import { capitalize, formatDay, formatPrice, formatTime } from "@/lib/format";
 import { SALON } from "@/lib/salon";
 import {
   COLORS,
-  button,
-  details,
   escapeHtml,
   layout,
   links,
   note,
   opening,
   rows,
-  slot,
+  ticket,
   type RenderedEmail,
 } from "../layout";
 
@@ -51,11 +49,14 @@ export function renderWaitlistOfferEmail(data: WaitlistOfferData): RenderedEmail
 
   const bodyHtml = [
     opening("Une place s'est libérée.", lead),
-    slot(time, day),
+    ticket({
+      head: day,
+      time,
+      lines: [`avec ${data.staffFirstName}, jusqu'à ${formatTime(data.endsAt)}`],
+      action: { label: "Prendre cette place", href: data.offerUrl },
+    }),
+    `<p style="margin:24px 0 0;font-size:17px;line-height:1.55;color:${COLORS.text};"><strong style="color:${COLORS.gold};">${escapeHtml(holdHead)}</strong>${escapeHtml(holdTail)}</p>`,
     rows([{ left: services, right: formatPrice(data.totalPriceCents) }]),
-    details([`avec ${data.staffFirstName}`, `jusqu'à ${formatTime(data.endsAt)}`]),
-    `<p style="margin:28px 0 0;font-size:17px;line-height:1.55;"><strong style="color:${COLORS.leather};">${escapeHtml(holdHead)}</strong>${escapeHtml(holdTail)}</p>`,
-    button({ label: "Prendre cette place", href: data.offerUrl }),
     links([
       { label: "Pas cette fois, je reste sur la liste", href: data.offerUrl },
       { label: "Quitter la liste d'attente", href: data.offerUrl },

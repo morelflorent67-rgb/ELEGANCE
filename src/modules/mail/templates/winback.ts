@@ -1,15 +1,6 @@
 import { capitalize, formatDay, formatPrice } from "@/lib/format";
 import { SALON } from "@/lib/salon";
-import {
-  button,
-  details,
-  layout,
-  links,
-  opening,
-  rows,
-  unsubscribe,
-  type RenderedEmail,
-} from "../layout";
+import { layout, links, opening, ticket, unsubscribe, type RenderedEmail } from "../layout";
 
 export interface WinbackData {
   firstName: string | null;
@@ -44,10 +35,14 @@ export function renderWinbackEmail(data: WinbackData): RenderedEmail {
 
   const bodyHtml = [
     opening("Nous serions ravis de vous revoir.", lead),
-    `<div style="height:32px;line-height:32px;font-size:1px;">&nbsp;</div>`,
-    rows([{ left: services, right: formatPrice(data.totalPriceCents) }]),
-    details([`${capitalize(lastDay)} · avec ${data.staffFirstName}`]),
-    button({ label: "Réserver à nouveau", href: data.bookUrl }),
+    ticket({
+      title: services,
+      lines: [
+        `avec ${data.staffFirstName} · ${formatPrice(data.totalPriceCents)}`,
+        `${capitalize(lastDay)}, votre dernière visite`,
+      ],
+      action: { label: "Réserver à nouveau", href: data.bookUrl },
+    }),
     links([{ label: "Reprendre le même RDV", href: data.rebookUrl }]),
     unsubscribe({ label: "Ne plus recevoir ces messages", href: data.unsubscribeUrl }),
   ].join("\n");
@@ -57,7 +52,6 @@ export function renderWinbackEmail(data: WinbackData): RenderedEmail {
     preheader,
     logoUrl: data.logoUrl,
     bodyHtml,
-    photo: { name: "salon", at: "top" },
     footerNote: `Vous recevez cet email car vous avez un compte client chez ${SALON.name}.`,
   });
 

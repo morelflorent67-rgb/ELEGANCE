@@ -65,7 +65,7 @@ describe("R-30 : email d'annulation", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe("Votre rendez-vous du mardi 10 novembre est annulé");
     expect(sent[0].html).toContain("Merci de nous avoir prévenus, Thomas");
-    expect(sent[0].html).toContain("Mardi 10 novembre 2026 · 10:00");
+    expect(readable(sent[0].html)).toContain("Mardi 10 novembre 2026 10:00");
     expect(sent[0].html).toContain("Coupe &amp; taille de barbe · 28 € · avec Orhan");
     expect(sent[0].html).toContain('href="https://exemple.fr/reservation"');
     expect(sent[0].to.email).toMatch(/@example\.com$/);
@@ -103,7 +103,7 @@ describe("R-30 : email de modification", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe("Votre rendez-vous est déplacé au jeudi 12 novembre");
     expect(sent[0].html).toContain("Mardi 10 novembre · 10:00 · avec Orhan"); // avant, coiffeur changé
-    expect(readable(sent[0].html)).toContain("14:30 Jeudi 12 novembre 2026");
+    expect(readable(sent[0].html)).toContain("Jeudi 12 novembre 2026 14:30");
     expect(sent[0].html).toContain("14:30");
     expect(sent[0].html).toContain("Avec Enes");
     expect(sent[0].html).toContain(`https://exemple.fr/api/agenda/${created.id}?t=`);
@@ -220,7 +220,7 @@ describe("R-33, R-63, D-52 : emails d'un changement décidé par le salon", () =
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe("Votre rendez-vous est déplacé au mardi 10 novembre");
     expect(sent[0].html).toContain("Suite à notre échange, nous avons déplacé votre rendez-vous");
-    expect(readable(sent[0].html)).toContain("14:30 Mardi 10 novembre 2026"); // maintenant
+    expect(readable(sent[0].html)).toContain("Mardi 10 novembre 2026 14:30"); // maintenant
     expect(sent[0].html).toContain("14:30");
     expect(sent[0].html).toContain("Avec Enes");
   });

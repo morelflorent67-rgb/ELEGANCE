@@ -1,11 +1,11 @@
 import { capitalize, formatDay } from "@/lib/format";
 import { SALON } from "@/lib/salon";
 import {
-  button,
   layout,
   links,
   noticeLines,
   opening,
+  ticket,
   unsubscribe,
   type Recipient,
   type RenderedEmail,
@@ -44,8 +44,12 @@ export function renderReviewInvitationEmail(data: ReviewInvitationData): Rendere
 
   const bodyHtml = [
     opening(question, lead),
-    button({ label: "Laisser un avis", href: data.reviewUrl }),
-    `<p style="margin:36px 0 0;font-size:16px;line-height:1.5;">Déjà envie de revenir ?</p>`,
+    ticket({
+      title: "Racontez-nous.",
+      lines: ["Votre avis s'écrit sur notre page Google."],
+      action: { label: "Laisser un avis", href: data.reviewUrl },
+    }),
+    `<p style="margin:32px 0 0;font-size:16px;line-height:1.5;">Déjà envie de revenir ?</p>`,
     links([
       { label: "Reprendre le même RDV", href: data.rebookUrl },
       { label: "Prendre un nouveau RDV", href: data.bookUrl },
@@ -58,7 +62,6 @@ export function renderReviewInvitationEmail(data: ReviewInvitationData): Rendere
     preheader,
     logoUrl: data.logoUrl,
     bodyHtml,
-    photo: { name: "fauteuil", at: "top" },
     originNotice: data.originNotice,
     footerNote: `Vous recevez cet email après votre rendez-vous chez ${SALON.name}.`,
   });

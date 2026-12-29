@@ -28,7 +28,7 @@ describe("email de modification (R-30)", () => {
       "Votre rendez-vous a été déplacé. Le précédent créneau est libéré.",
     );
     expect(email.html).toContain("Samedi 24 octobre · 10:00"); // avant
-    expect(readable(email.html)).toContain("14:30 Mardi 27 octobre 2026"); // maintenant
+    expect(readable(email.html)).toContain("Mardi 27 octobre 2026 14:30"); // maintenant
     expect(email.html).toContain("14:30");
     expect(email.html).toContain("Coupe &amp; taille de barbe · 30 min");
     expect(email.html).toContain("28 €");
@@ -89,7 +89,7 @@ describe("email de modification décidée par le salon (R-33, R-63, D-52)", () =
     const email = renderModificationEmail(salon);
     expect(email.subject).toBe("Votre rendez-vous est déplacé au mardi 27 octobre");
     expect(email.html).toContain("Samedi 24 octobre · 10:00");
-    expect(readable(email.html)).toContain("14:30 Mardi 27 octobre 2026");
+    expect(readable(email.html)).toContain("Mardi 27 octobre 2026 14:30");
     expect(email.html).toContain("Gérer mon rendez-vous");
   });
 
