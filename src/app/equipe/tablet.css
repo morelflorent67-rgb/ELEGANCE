@@ -27,17 +27,17 @@ html[data-tablet-theme="light"]:has(.font-tablet) {
   --color-scrim: rgb(20 37 29 / 0.45);
   --color-bar: rgb(245 243 236 / 0.94);
 
-  /* Blocs du planning : des teintes claires et un texte foncé, l'or en ligne et le vert au salon (D-68). */
-  --color-online: #ecd39c;
-  --color-online-line: #a97f38;
-  --color-online-past: #f5ead0;
-  --color-online-past-line: #d3b981;
-  --color-salon: #c5d8cc;
-  --color-salon-line: #5f8a73;
-  --color-salon-past: #e3ece6;
-  --color-salon-past-line: #a9c2b3;
-  --color-on-source: #14251d;
-  --color-on-source-muted: #35463d;
+  /* Blocs du planning : rouge en ligne, bleu au salon (demande du salon, D-145) ; passés, les mêmes teintes pâlies. */
+  --color-online: #c22f2b;
+  --color-online-line: #a02420;
+  --color-online-past: #f7d9d6;
+  --color-online-past-line: #dd9a95;
+  --color-salon: #1f5596;
+  --color-salon-line: #17427a;
+  --color-salon-past: #d7e4f4;
+  --color-salon-past-line: #93b3d9;
+  --color-on-source: #ffffff;
+  --color-on-source-muted: rgb(255 255 255 / 0.88);
 
   --tone: 20 37 29;
   --ground: 245 243 236;

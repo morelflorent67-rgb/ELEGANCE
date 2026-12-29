@@ -430,6 +430,7 @@ Le 20 octobre 2026, 57 décisions ont fixé le cadre du projet ; le 21 octobre 2
 | D-142 | Lot 38 : R-112. Thème gardé sur l'appareil, rien en base : un écran près de la vitrine et un ordinateur au bureau n'ont pas les mêmes besoins | Florent, 29 décembre 2026 |
 | D-143 | Lot 38 : **emails refaits** (remplace la charte de D-129, jugée trop « générée par IA » par le client) : couleurs de l'app (vert profond, or, ivoire) **en aplats**, un « ticket » or qui porte le rendez-vous (date, heure en très grand, coiffeur) et l'unique bouton ; ticket vert éteint et barré pour une annulation. **Aucune photo**, ni feuillage, ni dégradé, ni cadre fin, ni petites capitales espacées. Une première version ivoire avec photos du salon a été refusée. Règles, objets, liens et versions texte inchangés | Florent, 29 décembre 2026 |
 | D-144 | Lot 38 : **lien d'avis Google posé** (R-64). Il manquait sur le serveur depuis le passage au VPS : aucune invitation n'est jamais partie. Premières invitations le 30 décembre 2026 | Florent, 29 décembre 2026 |
+| D-145 | Lot 38, retour du salon : en **mode clair** seulement, les RDV pris en ligne sont **rouges** et ceux du salon **bleus** (passés : mêmes teintes pâlies). Un lapin reste sur fond blanc, bordé et barré. Le mode sombre garde l'or et l'ivoire (D-68) | Le salon, par Florent |
 
 ## Documents liés
 
